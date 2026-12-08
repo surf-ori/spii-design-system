@@ -222,6 +222,24 @@ body[data-sidebar-layout] #app-shell, .app-shell { height: calc(100dvh - var(--t
 .spii-activity[data-activity="Evaluate & Monitor"] { --spii-activity-icon: url("assets/icons/activities/evaluate-monitor.svg"); }
 /* ACTIVITIES:END */
 
+/* <span class="spii-research-object" data-research-object="software" role="img" aria-label="Research software"></span>
+   The icon of a research object type (SPII 2A taxonomy) in the current text colour; size via --spii-research-object-size. */
+.spii-research-object {
+  --spii-research-object-size: 1.25rem;
+  display: inline-block; flex: 0 0 auto; vertical-align: -.25em;
+  width: var(--spii-research-object-size); height: var(--spii-research-object-size);
+  background: currentColor;
+  -webkit-mask: var(--spii-research-object-icon) center / contain no-repeat; mask: var(--spii-research-object-icon) center / contain no-repeat;
+}
+/* RESEARCH-OBJECTS:BEGIN (tools/build-assets.py) */
+.spii-research-object[data-research-object="publication"] { --spii-research-object-icon: url("assets/icons/research-objects/publication.svg"); }
+.spii-research-object[data-research-object="data"] { --spii-research-object-icon: url("assets/icons/research-objects/data.svg"); }
+.spii-research-object[data-research-object="software"] { --spii-research-object-icon: url("assets/icons/research-objects/software.svg"); }
+.spii-research-object[data-research-object="semantic-object"] { --spii-research-object-icon: url("assets/icons/research-objects/semantic-object.svg"); }
+.spii-research-object[data-research-object="collection"] { --spii-research-object-icon: url("assets/icons/research-objects/collection.svg"); }
+.spii-research-object[data-research-object="project"] { --spii-research-object-icon: url("assets/icons/research-objects/project.svg"); }
+/* RESEARCH-OBJECTS:END */
+
 /* ---------- 6. Cards, tags, callouts ---------- */
 .spii-card {
   display: block; background: var(--card); color: var(--card-foreground);
