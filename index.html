@@ -69,7 +69,13 @@
       <h2>Research activities</h2>
       <p>The research landscape has two groups of activities, each with its own icon: the research life cycle (green) and research administration (purple). They classify an infrastructure in the Principles Alignment Assessment Tool and place it in its research-landscape circle. As files in <code>assets/icons/activities/</code>; in a page <code>&lt;span class="spii-activity" data-activity="Discover"&gt;&lt;/span&gt;</code> (the text colour; <code>data-activity-group</code> on a parent gives the group colour); in a script <code>SPII.activityIcon("Discover", 20)</code>.</p>
       <div id="activities"></div>
-      <h2>Research object types</h2>
+      <h2>GORC essential elements</h2>
+      <p>The ten essential elements of a research commons in the <a href="https://doi.org/10.15497/RDA00119">GORC International Model v1.1</a> (RDA, 2024), as a honeycomb after the <a href="https://doi.org/10.15497/RDA00087">GORC IG Typology</a> figure: social elements in white, the underpinning elements people interact with in blue, interoperability and standards at the core. Icons from the <a href="https://durf-project.github.io/gorc-profile/">DURF GORC profile</a>. Both CC BY 4.0. As a file: <code>assets/gorc-honeycomb.svg</code> and <code>assets/icons/gorc/</code>; in a page <code>&lt;span class="spii-gorc-icon" data-gorc="engagement"&gt;&lt;/span&gt;</code>; in a script <code>SPII.gorcHoneycomb({ lit: ["engagement"] })</code> and <code>SPII.gorcIcon("engagement", 24)</code>. Click a cell to light it up.</p>
+      <div class="doc-gorc" style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:1.25rem;align-items:start">
+        <div id="gorc-hive" style="max-width:40rem"></div>
+        <div id="gorc-detail" class="spii-card"><p>Click a cell of the honeycomb.</p></div>
+      </div>
+      <div id="gorc-icons" class="doc-grid" style="margin-top:1rem"></div>
       <p>The research object types of the <a href="https://surf-ori.github.io/spii-2a-landscape-researcher-journey/taxonomy/">SPII 2A taxonomy</a> (draft): the kinds of research object a tool or service is meant for. Whoever maps a tool on the landscape first says which types it serves. As files in <code>assets/icons/research-objects/</code>; in a page <code>&lt;span class="spii-research-object" data-research-object="software"&gt;&lt;/span&gt;</code> (the text colour); in a script <code>SPII.researchObjectIcon("software", 20)</code>. Each type links to its concept in the taxonomy (<code>SPII.researchObject("software").concept</code>).</p>
       <div id="research-objects" class="doc-grid"></div>
 
@@ -145,6 +151,24 @@
         return '<h3>' + text(g.short) + '</h3><div class="doc-grid">' + g.items.map(function (i) {
           return '<div class="spii-card" style="display:flex;gap:.75rem;align-items:center"><span class="spii-activity" data-activity="' + text(i.name) + '" data-activity-group="' + g.id + '" style="--spii-activity-size:2rem" role="img" aria-label="' + text(i.name) + '"></span><span><strong>' + text(i.name) + '</strong><br><code>' + i.slug + '.svg</code></span></div>';
         }).join("") + '</div>';
+      }).join("");
+      var gorcLit = [];
+      function gorcPaint(sel) {
+        document.getElementById("gorc-hive").innerHTML = SPII.gorcHoneycomb({ lit: gorcLit, focusable: true });
+        var e = SPII.gorcElement(sel);
+        if (e) document.getElementById("gorc-detail").innerHTML = '<div style="display:flex;gap:.6rem;align-items:center"><span class="spii-gorc-icon" data-gorc="' + e.id + '" style="--spii-gorc-icon-size:2rem"></span><strong>' + text(e.title) + '</strong></div><p style="margin:.5rem 0 0">' + text(e.quote) + '</p><p class="muted" style="font-size:.8125rem;margin:.4rem 0 0">' + text(SPII.gorc && DATAGROUP(e.group)) + ' · <code>' + e.id + '</code></p>';
+      }
+      function DATAGROUP(g) { return { social: "Social/human element", underpinning: "Underpinning element", core: "Core element" }[g] || g; }
+      gorcPaint(null);
+      document.getElementById("gorc-hive").addEventListener("click", function (ev) {
+        var c = ev.target.closest(".spii-gorc-cell"); if (!c) return;
+        var id = c.getAttribute("data-gorc"), i = gorcLit.indexOf(id);
+        if (i >= 0) gorcLit.splice(i, 1); else gorcLit.push(id);
+        gorcPaint(id);
+      });
+      document.getElementById("gorc-hive").addEventListener("keydown", function (ev) { if ((ev.key === "Enter" || ev.key === " ") && ev.target.closest(".spii-gorc-cell")) { ev.preventDefault(); ev.target.closest(".spii-gorc-cell").dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
+      document.getElementById("gorc-icons").innerHTML = SPII.gorc.map(function (e) {
+        return '<div class="spii-card" style="display:flex;gap:.75rem;align-items:center"><span class="spii-gorc-icon" data-gorc="' + e.id + '" style="--spii-gorc-icon-size:2rem" role="img" aria-label="' + text(e.title) + '"></span><span><strong>' + text(e.title) + '</strong><br><code>' + e.id + '.svg</code></span></div>';
       }).join("");
       document.getElementById("research-objects").innerHTML = SPII.researchObjects.map(function (o) {
         return '<a class="spii-card" href="https://surf-ori.github.io/spii-2a-landscape-researcher-journey/taxonomy/#object-types" title="' + text(o.concept) + '" style="display:flex;gap:.75rem;align-items:center"><span class="spii-research-object" data-research-object="' + o.slug + '" style="--spii-research-object-size:2rem" role="img" aria-label="' + text(o.name) + '"></span><span><strong>' + text(o.name) + '</strong><br><code>' + o.slug + '.svg</code></span></a>';
