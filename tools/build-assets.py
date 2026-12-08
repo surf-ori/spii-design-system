@@ -6,7 +6,7 @@ Sources: spii-deliverables.json (titles, colours, pictogram names) and the geome
 The logo geometry is the hexagon diagram of https://surf-ori.github.io/spii-overview/
 (viewBox 0 0 320 260, hexagons 34 x 50, columns at x = 80/160/240, rows at y = 70/180).
 """
-import html
+import math, html
 import json
 import pathlib
 import re
@@ -133,6 +133,52 @@ def activity_css():
     return "\n".join(rules)
 
 
+def gorc_icon_svg(e):
+    """One GORC element icon as a file: a 24 x 24 line drawing in currentColor."""
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" '
+            f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="{html.escape(e["title"])}"><path d="{e["path"]}"/></svg>\n')
+
+
+GORC_STYLE = (".spii-gorc-cell polygon{fill:#fff;stroke:#2a2462;stroke-width:3}.spii-gorc-cell text{fill:#2a2462;font:700 15px Outfit,Arial,sans-serif;text-anchor:middle}"
+              ".spii-gorc-cell path{fill:none;stroke:#2a2462;stroke-linecap:round;stroke-linejoin:round}"
+              ".spii-gorc-cell[data-group=underpinning] polygon{fill:#1b74b9;stroke:#1b74b9}.spii-gorc-cell[data-group=core] polygon{fill:#2a2462;stroke:#2a2462}"
+              ".spii-gorc-cell[data-group=underpinning] text,.spii-gorc-cell[data-group=core] text{fill:#fff}.spii-gorc-cell[data-group=underpinning] path,.spii-gorc-cell[data-group=core] path{stroke:#fff}"
+              ".spii-gorc-credit{fill:#4d5850;font:400 11px Outfit,Arial,sans-serif;text-anchor:end}")
+
+
+def gorc_honeycomb():
+    """The GORC honeycomb as a standalone SVG (light colours), same geometry as SPII.gorcHoneycomb() in spii-nav.js."""
+    R, PAD = 100, 12
+    H = math.sqrt(3) * R
+    w, h = PAD * 2 + R * 2 + 4 * 1.5 * R, PAD * 2 + H * 3
+    pts = lambda l: " ".join(f"{x:.1f},{y:.1f}" for x, y in l)
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" role="img" aria-label="The ten essential elements of a research commons (GORC)"><style>{GORC_STYLE}</style>']
+    for e in DATA["gorc"]["elements"]:
+        col, row, half = e["cell"]
+        cx, cy = PAD + R + col * 1.5 * R, PAD + H / 2 + row * H / 2
+        r = R - 5
+        lines = e["figure"]
+        if half:
+            g, sgn, hh = 3, (-1 if half == "top" else 1), math.sqrt(3) * r / 2
+            shape = pts([(cx - r + g, cy + sgn * g), (cx - r / 2, cy + sgn * hh), (cx + r / 2, cy + sgn * hh), (cx + r - g, cy + sgn * g)])
+            top = half == "top"
+            icon = f'<path transform="translate({cx - 11:.1f} {cy - 78 if top else cy + 6:.1f}) scale({22/24:.4f})" d="{e["path"]}" stroke-width="2.4"/>'
+            y0 = cy - 40 - (len(lines) - 1) * 16 if top else cy + 42
+            text = "".join(f'<text x="{cx:.1f}" y="{y0 + i * 16:.1f}">{html.escape(l)}</text>' for i, l in enumerate(lines))
+        else:
+            shape = pts([(cx + r * math.cos(math.pi / 3 * k), cy + r * math.sin(math.pi / 3 * k)) for k in range(6)])
+            icon = f'<path transform="translate({cx - 17:.1f} {cy - 66:.1f}) scale({34/24:.4f})" d="{e["path"]}" stroke-width="1.6"/>'
+            y0 = cy + 6 - (len(lines) - 1) * 9
+            text = "".join(f'<text x="{cx:.1f}" y="{y0 + i * 18:.1f}">{html.escape(l)}</text>' for i, l in enumerate(lines))
+        out.append(f'<g class="spii-gorc-cell" data-gorc="{e["id"]}" data-group="{e["group"]}"><polygon points="{shape}"/>{icon}{text}<title>{html.escape(e["title"])}</title></g>')
+    out.append(f'<text class="spii-gorc-credit" x="{w - PAD:.0f}" y="{h - 2:.0f}">After GORC IM v1.1 (RDA), CC BY 4.0</text></svg>\n')
+    return "".join(out)
+
+
+def gorc_css():
+    return "\n".join(f'.spii-gorc-icon[data-gorc="{e["id"]}"] {{ --spii-gorc-icon: url("assets/icons/gorc/{e["id"]}.svg"); }}' for e in DATA["gorc"]["elements"])
+
+
 def research_object_css():
     """One .spii-research-object[data-research-object="<slug>"] rule per research object type."""
     return "\n".join(f'.spii-research-object[data-research-object="{i["slug"]}"] {{ --spii-research-object-icon: url("assets/icons/research-objects/{i["slug"]}.svg"); }}' for i in DATA["researchObjects"]["items"])
@@ -153,8 +199,13 @@ def main():
     (ASSETS / "icons" / "research-objects").mkdir(parents=True, exist_ok=True)
     for i in DATA["researchObjects"]["items"]:
         (ASSETS / "icons" / "research-objects" / f'{i["slug"]}.svg').write_text(activity_svg(i))
+    (ASSETS / "icons" / "gorc").mkdir(parents=True, exist_ok=True)
+    for e in DATA["gorc"]["elements"]:
+        (ASSETS / "icons" / "gorc" / f'{e["id"]}.svg').write_text(gorc_icon_svg(e))
+    (ASSETS / "gorc-honeycomb.svg").write_text(gorc_honeycomb())
     css = ROOT / "spii.css"
     css.write_text(re.sub(r"/\* ACTIVITIES:BEGIN.*?ACTIVITIES:END \*/", lambda m: "/* ACTIVITIES:BEGIN (tools/build-assets.py) */\n" + activity_css() + "\n/* ACTIVITIES:END */", css.read_text(), flags=re.S))
+    css.write_text(re.sub(r"/\* GORC:BEGIN.*?GORC:END \*/", lambda m: "/* GORC:BEGIN (tools/build-assets.py) */\n" + gorc_css() + "\n/* GORC:END */", css.read_text(), flags=re.S))
     css.write_text(re.sub(r"/\* RESEARCH-OBJECTS:BEGIN.*?RESEARCH-OBJECTS:END \*/", lambda m: "/* RESEARCH-OBJECTS:BEGIN (tools/build-assets.py) */\n" + research_object_css() + "\n/* RESEARCH-OBJECTS:END */", css.read_text(), flags=re.S))
     nav = ROOT / "spii-nav.js"
     src = nav.read_text()

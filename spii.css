@@ -26,6 +26,8 @@
   --spii-1a: #7B3FB0;  --spii-1b: #52247D;
   --spii-2a: #E8702A;  --spii-2b: #B04A12;
   --spii-3a: #1F86C1;  --spii-3b: #145F8C;
+  /* GORC essential elements (honeycomb): social elements on the surface, underpinning in blue, the core in navy, lit in orange */
+  --spii-gorc-navy: light-dark(#2a2462, #c4bff2); --spii-gorc-blue: light-dark(#1b74b9, #5aa5de); --spii-gorc-lit: light-dark(#e8702a, #f2a46b); --spii-gorc-on-lit: light-dark(#fff, #160c05);
   --spii-1a-ink: light-dark(#6A2FA0, #C9A2EC);  --spii-1b-ink: light-dark(#52247D, #B793DA);
   --spii-2a-ink: light-dark(#A84A10, #F39A63);  --spii-2b-ink: light-dark(#9A3F0E, #E98A55);
   --spii-3a-ink: light-dark(#176C9E, #6CB9E6);  --spii-3b-ink: light-dark(#145F8C, #5DA8D6);
@@ -231,6 +233,44 @@ body[data-sidebar-layout] #app-shell, .app-shell { height: calc(100dvh - var(--t
   background: currentColor;
   -webkit-mask: var(--spii-research-object-icon) center / contain no-repeat; mask: var(--spii-research-object-icon) center / contain no-repeat;
 }
+/* GORC essential elements.
+   <span class="spii-gorc-icon" data-gorc="engagement" role="img" aria-label="Engagement"></span>: an element's icon in the text colour.
+   SPII.gorcHoneycomb({ lit: ["engagement"] }) returns the honeycomb as SVG markup with these classes. */
+.spii-gorc-icon {
+  --spii-gorc-icon-size: 1.25rem;
+  display: inline-block; flex: 0 0 auto; vertical-align: -.25em;
+  width: var(--spii-gorc-icon-size); height: var(--spii-gorc-icon-size);
+  background: currentColor;
+  -webkit-mask: var(--spii-gorc-icon) center / contain no-repeat; mask: var(--spii-gorc-icon) center / contain no-repeat;
+}
+/* GORC:BEGIN (tools/build-assets.py) */
+.spii-gorc-icon[data-gorc="governance"] { --spii-gorc-icon: url("assets/icons/gorc/governance.svg"); }
+.spii-gorc-icon[data-gorc="rules"] { --spii-gorc-icon: url("assets/icons/gorc/rules.svg"); }
+.spii-gorc-icon[data-gorc="engagement"] { --spii-gorc-icon: url("assets/icons/gorc/engagement.svg"); }
+.spii-gorc-icon[data-gorc="human-capacity"] { --spii-gorc-icon: url("assets/icons/gorc/human-capacity.svg"); }
+.spii-gorc-icon[data-gorc="sustainability"] { --spii-gorc-icon: url("assets/icons/gorc/sustainability.svg"); }
+.spii-gorc-icon[data-gorc="interoperability"] { --spii-gorc-icon: url("assets/icons/gorc/interoperability.svg"); }
+.spii-gorc-icon[data-gorc="standards"] { --spii-gorc-icon: url("assets/icons/gorc/standards.svg"); }
+.spii-gorc-icon[data-gorc="ict"] { --spii-gorc-icon: url("assets/icons/gorc/ict.svg"); }
+.spii-gorc-icon[data-gorc="services"] { --spii-gorc-icon: url("assets/icons/gorc/services.svg"); }
+.spii-gorc-icon[data-gorc="research-objects"] { --spii-gorc-icon: url("assets/icons/gorc/research-objects.svg"); }
+/* GORC:END */
+.spii-gorc { display: block; width: 100%; height: auto; }
+.spii-gorc-cell polygon { fill: var(--background, #fff); stroke: var(--spii-gorc-navy); stroke-width: 3; transition: fill .4s, stroke .4s; }
+.spii-gorc-cell text { fill: var(--spii-gorc-navy); font: 700 15px var(--font-sans, sans-serif); text-anchor: middle; pointer-events: none; }
+.spii-gorc-cell path { fill: none; stroke: var(--spii-gorc-navy); stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.spii-gorc-cell[data-group="underpinning"] polygon { fill: var(--spii-gorc-blue); stroke: var(--spii-gorc-blue); }
+.spii-gorc-cell[data-group="core"] polygon { fill: var(--spii-gorc-navy); stroke: var(--spii-gorc-navy); }
+.spii-gorc-cell[data-group="underpinning"] text, .spii-gorc-cell[data-group="core"] text { fill: var(--background, #fff); }
+.spii-gorc-cell[data-group="underpinning"] path, .spii-gorc-cell[data-group="core"] path { stroke: var(--background, #fff); }
+.spii-gorc.has-lit .spii-gorc-cell { opacity: .45; transition: opacity .4s; }
+.spii-gorc.has-lit .spii-gorc-cell.is-lit { opacity: 1; }
+.spii-gorc-cell.is-lit polygon { fill: var(--spii-gorc-lit); stroke: var(--spii-gorc-lit); }
+.spii-gorc-cell.is-lit text { fill: var(--spii-gorc-on-lit); } .spii-gorc-cell.is-lit path { stroke: var(--spii-gorc-on-lit); }
+.spii-gorc a .spii-gorc-cell, .spii-gorc .spii-gorc-cell[tabindex] { cursor: pointer; }
+.spii-gorc .spii-gorc-cell[tabindex]:focus-visible polygon { stroke: var(--foreground, #161f18); stroke-width: 5; }
+.spii-gorc-credit { fill: var(--muted-foreground, #4d5850); font: 400 11px var(--font-sans, sans-serif); text-anchor: end; }
+
 /* RESEARCH-OBJECTS:BEGIN (tools/build-assets.py) */
 .spii-research-object[data-research-object="publication"] { --spii-research-object-icon: url("assets/icons/research-objects/publication.svg"); }
 .spii-research-object[data-research-object="data"] { --spii-research-object-icon: url("assets/icons/research-objects/data.svg"); }
