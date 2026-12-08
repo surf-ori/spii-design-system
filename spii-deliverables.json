@@ -159,5 +159,52 @@
         ]
       }
     ]
+  },
+  "researchObjects": {
+    "_about": "The research object types of the SPII 2A taxonomy (draft), each with an icon (20 x 20, stroke drawings). Source of assets/icons/research-objects/ and of SPII.researchObjects in spii-nav.js; run tools/build-assets.py after a change.",
+    "items": [
+      {
+        "name": "Publications and research documentation",
+        "short": "Publications",
+        "slug": "publication",
+        "concept": "https://surf-ori.github.io/spii-2a-landscape-researcher-journey/taxonomy/research-landscape/research-object-type#publication",
+        "svg": "<path d=\"M5 2.5h10a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1v-13a1 1 0 011-1z\" stroke-linejoin=\"round\" /><path d=\"M7 6h6M7 9h6M7 12h6M7 15h3\" stroke-linecap=\"round\" />"
+      },
+      {
+        "name": "Research data",
+        "short": "Data",
+        "slug": "data",
+        "concept": "https://surf-ori.github.io/spii-2a-landscape-researcher-journey/taxonomy/research-landscape/research-object-type#data",
+        "svg": "<rect x=\"3\" y=\"4\" width=\"14\" height=\"12\" rx=\"1.5\" /><path d=\"M3 8h14M3 12h14M8 4v12\" />"
+      },
+      {
+        "name": "Research software",
+        "short": "Software",
+        "slug": "software",
+        "concept": "https://surf-ori.github.io/spii-2a-landscape-researcher-journey/taxonomy/research-landscape/research-object-type#software",
+        "svg": "<path d=\"M7 6l-4 4 4 4M13 6l4 4-4 4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M11 4.5l-2 11\" stroke-linecap=\"round\" />"
+      },
+      {
+        "name": "Semantic objects",
+        "short": "Semantic objects",
+        "slug": "semantic-object",
+        "concept": "https://surf-ori.github.io/spii-2a-landscape-researcher-journey/taxonomy/research-landscape/research-object-type#semantic-object",
+        "svg": "<rect x=\"7.5\" y=\"2.5\" width=\"5\" height=\"4\" rx=\"1\" /><rect x=\"2.5\" y=\"13.5\" width=\"5\" height=\"4\" rx=\"1\" /><rect x=\"12.5\" y=\"13.5\" width=\"5\" height=\"4\" rx=\"1\" /><path d=\"M10 6.5v3.5M5 13.5V10h10v3.5\" stroke-linejoin=\"round\" />"
+      },
+      {
+        "name": "Collections",
+        "short": "Collections",
+        "slug": "collection",
+        "concept": "https://surf-ori.github.io/spii-2a-landscape-researcher-journey/taxonomy/research-landscape/research-object-type#collection",
+        "svg": "<path d=\"M10 3l7 3.5-7 3.5-7-3.5z\" stroke-linejoin=\"round\" /><path d=\"M3 10l7 3.5 7-3.5M3 13.5l7 3.5 7-3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" />"
+      },
+      {
+        "name": "Research projects",
+        "short": "Projects",
+        "slug": "project",
+        "concept": "https://surf-ori.github.io/spii-2a-landscape-researcher-journey/taxonomy/research-landscape/research-object-type#project",
+        "svg": "<path d=\"M3.5 3.5v13h13\" stroke-linecap=\"round\" stroke-linejoin=\"round\" /><path d=\"M6.5 6.5h5M8.5 10h6M7.5 13.5h4\" stroke-width=\"2.2\" stroke-linecap=\"round\" />"
+      }
+    ]
   }
 }

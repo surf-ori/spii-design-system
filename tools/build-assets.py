@@ -133,6 +133,11 @@ def activity_css():
     return "\n".join(rules)
 
 
+def research_object_css():
+    """One .spii-research-object[data-research-object="<slug>"] rule per research object type."""
+    return "\n".join(f'.spii-research-object[data-research-object="{i["slug"]}"] {{ --spii-research-object-icon: url("assets/icons/research-objects/{i["slug"]}.svg"); }}' for i in DATA["researchObjects"]["items"])
+
+
 def main():
     (ASSETS / "hex").mkdir(parents=True, exist_ok=True)
     (ASSETS / "spii-logo.svg").write_text(logo())
@@ -145,8 +150,12 @@ def main():
     for g in DATA["activities"]["groups"]:
         for i in g["items"]:
             (ASSETS / "icons" / "activities" / f'{i["slug"]}.svg').write_text(activity_svg(i))
+    (ASSETS / "icons" / "research-objects").mkdir(parents=True, exist_ok=True)
+    for i in DATA["researchObjects"]["items"]:
+        (ASSETS / "icons" / "research-objects" / f'{i["slug"]}.svg').write_text(activity_svg(i))
     css = ROOT / "spii.css"
     css.write_text(re.sub(r"/\* ACTIVITIES:BEGIN.*?ACTIVITIES:END \*/", lambda m: "/* ACTIVITIES:BEGIN (tools/build-assets.py) */\n" + activity_css() + "\n/* ACTIVITIES:END */", css.read_text(), flags=re.S))
+    css.write_text(re.sub(r"/\* RESEARCH-OBJECTS:BEGIN.*?RESEARCH-OBJECTS:END \*/", lambda m: "/* RESEARCH-OBJECTS:BEGIN (tools/build-assets.py) */\n" + research_object_css() + "\n/* RESEARCH-OBJECTS:END */", css.read_text(), flags=re.S))
     nav = ROOT / "spii-nav.js"
     src = nav.read_text()
     block = "/* DATA:BEGIN (tools/build-assets.py) */ " + json.dumps(DATA, ensure_ascii=False) + " /* DATA:END */"
