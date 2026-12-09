@@ -234,6 +234,23 @@ body[data-sidebar-layout] #app-shell, .app-shell { height: calc(100dvh - var(--t
   background: currentColor;
   -webkit-mask: var(--spii-research-object-icon) center / contain no-repeat; mask: var(--spii-research-object-icon) center / contain no-repeat;
 }
+/* Vocabularies under the lifecycles of the research landscape (subclasses: tool classes and practices).
+   <span class="spii-vocabulary" data-vocabulary="open-science-practices" role="img" aria-label="Open science practices"></span> */
+.spii-vocabulary {
+  --spii-vocabulary-size: 1.25rem;
+  display: inline-block; flex: 0 0 auto; vertical-align: -.25em;
+  width: var(--spii-vocabulary-size); height: var(--spii-vocabulary-size);
+  background: currentColor;
+  -webkit-mask: var(--spii-vocabulary-icon) center / contain no-repeat; mask: var(--spii-vocabulary-icon) center / contain no-repeat;
+}
+/* VOCABULARIES:BEGIN (tools/build-assets.py) */
+.spii-vocabulary[data-vocabulary="open-science-practices"] { --spii-vocabulary-icon: url("assets/icons/vocabularies/open-science-practices.svg"); }
+.spii-vocabulary[data-vocabulary="prism"] { --spii-vocabulary-icon: url("assets/icons/vocabularies/prism.svg"); }
+.spii-vocabulary[data-vocabulary="tool-functions"] { --spii-vocabulary-icon: url("assets/icons/vocabularies/tool-functions.svg"); }
+.spii-vocabulary[data-vocabulary="survey-activities"] { --spii-vocabulary-icon: url("assets/icons/vocabularies/survey-activities.svg"); }
+.spii-vocabulary[data-vocabulary="spii-activities"] { --spii-vocabulary-icon: url("assets/icons/vocabularies/spii-activities.svg"); }
+.spii-vocabulary[data-vocabulary="eosc-service-classes"] { --spii-vocabulary-icon: url("assets/icons/vocabularies/eosc-service-classes.svg"); }
+/* VOCABULARIES:END */
 /* GORC essential elements.
    <span class="spii-gorc-icon" data-gorc="engagement" role="img" aria-label="Engagement"></span>: an element's icon in the text colour.
    SPII.gorcHoneycomb({ lit: ["engagement"] }) returns the honeycomb as SVG markup with these classes. */

@@ -35,7 +35,7 @@
       var id = short(n["@id"]);
       concepts[id] = { id: id, label: val(n["skos:prefLabel"]), notation: n["skos:notation"] || "", def: val(n["skos:definition"]) || "",
         original: val(n["spii:maldrethDefinition"]) || "", scope: val(n["skos:scopeNote"]) || "", icon: n["spii:iconSvg"] || "",
-        audience: arr(n["dct:audience"]).map(function (a) { return short(a["@id"]); }),
+        audience: arr(n["dct:audience"]).map(function (a) { return short(a["@id"]); }), ori: n["spii:oriTraceability"] || "", oriNote: val(n["spii:oriNote"]) || "",
         role: n["spii:role"] || (n["dct:identifier"] ? "prism" : ""), examples: arr(n["skos:example"]).map(val),
         broader: arr(n["skos:broader"]).map(function (x) { return short(x["@id"]); }),
         narrower: arr(n["skos:narrower"]).map(function (x) { return short(x["@id"]); }),
@@ -46,10 +46,10 @@
     var up = function (id, d) { d = d || 0; if (order.indexOf(id) >= 0) return [id]; var c = concepts[id]; if (!c || d > 4) return []; return (c.replacedBy.length ? c.replacedBy : c.broader).reduce(function (a, x) { return a.concat(up(x, d + 1)); }, []); };
     // tool classes: PRISM categories (skos:narrower) and the SPII activities and EOSC service classes (skos:narrowMatch)
     var VOCAB = { "kramer-bosman-workflow": "Scholarly Communication Lifecycle (Bosman&Kramer): research activities", "spii-activities": "SPII research activities", "eosc-service-classification": "EOSC service classification", "kramer-bosman-tool-functions": "Scholarly Communication Lifecycle (Bosman&Kramer): tool functions", "open-science-practices": "Open science practices (Bosman et al., 2026)" };
-    var tc = function (n) { return n ? { id: short(n["@id"]), uri: n["@id"], label: val(n["skos:prefLabel"]), def: val(n["skos:definition"]) || val(n["skos:note"]) || "", examples: arr(n["skos:example"]).map(val), use: val(n["skos:scopeNote"]) || "", icon: n["spii:iconSvg"] || "" } : null; };
+    var tc = function (n) { return n ? { id: short(n["@id"]), uri: n["@id"], label: val(n["skos:prefLabel"]), def: val(n["skos:definition"]) || val(n["skos:note"]) || "", examples: arr(n["skos:example"]).map(val), use: val(n["skos:scopeNote"]) || "", icon: n["spii:iconSvg"] || "", audience: arr(n["dct:audience"]).map(function (a) { return short(a["@id"]); }), ori: n["spii:oriTraceability"] || "", oriNote: val(n["spii:oriNote"]) || "" } : null; };
     var slices = order.map(function (id) {
       var c = concepts[id], node = byId[base + "#" + id], nm = arr(node["skos:narrowMatch"]).map(function (x) { return byId[x["@id"]]; }).filter(Boolean);
-      var classes = [{ vocab: "prism", label: "PRISM tool categories (MaLDReTH II)", items: c.narrower.map(function (x) { return concepts[x]; }).filter(function (k) { return k && k.role === "prism"; }).map(function (k) { return { id: k.id, label: k.label, def: k.def, examples: k.examples }; }) }];
+      var classes = [{ vocab: "prism", label: "PRISM tool categories (MaLDReTH II)", items: c.narrower.map(function (x) { return concepts[x]; }).filter(function (k) { return k && k.role === "prism"; }).map(function (k) { return { id: k.id, label: k.label, def: k.def, examples: k.examples, audience: k.audience, ori: k.ori, oriNote: k.oriNote }; }) }];
       Object.keys(VOCAB).forEach(function (v) { classes.push({ vocab: v, label: VOCAB[v], items: nm.filter(function (n) { return n["@id"].indexOf(base + "/" + v + "#") === 0; }).map(tc) }); });
       return Object.assign({}, c, { kind: cycle.indexOf(id) >= 0 ? "cycle" : m.indexOf(id) >= 0 ? "m" : "spii", classes: classes,
         subs: [], cats: classes[0].items });
