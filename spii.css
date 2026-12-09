@@ -284,6 +284,9 @@ body[data-sidebar-layout] #app-shell, .app-shell { height: calc(100dvh - var(--t
 .spii-gorc.has-lit .spii-gorc-cell { opacity: .45; transition: opacity .4s; }
 .spii-gorc.has-lit .spii-gorc-cell.is-lit { opacity: 1; }
 .spii-gorc-cell.is-lit polygon { fill: var(--spii-gorc-lit); stroke: var(--spii-gorc-lit); }
+.spii-gorc.has-lit .spii-gorc-cell.is-half { opacity: 1; }
+.spii-gorc-cell.is-half polygon { fill: color-mix(in srgb, var(--spii-gorc-lit) 30%, var(--background, #fff)); stroke: var(--spii-gorc-lit); }
+.spii-gorc-cell.is-half text { fill: var(--foreground, #161f18); } .spii-gorc-cell.is-half path { stroke: var(--foreground, #161f18); }
 .spii-gorc-cell.is-lit text { fill: var(--spii-gorc-on-lit); } .spii-gorc-cell.is-lit path { stroke: var(--spii-gorc-on-lit); }
 .spii-gorc a .spii-gorc-cell, .spii-gorc .spii-gorc-cell[tabindex] { cursor: pointer; }
 .spii-gorc .spii-gorc-cell[tabindex]:focus-visible polygon { stroke: var(--foreground, #161f18); stroke-width: 5; }

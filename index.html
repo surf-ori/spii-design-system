@@ -32,6 +32,11 @@
     .hex-caption h3 { margin: .2rem 0 .4rem; }
     .hex-caption p { margin: 0; color: var(--muted-foreground); }
     @media (max-width: 44rem) { .hex-figure { grid-template-columns: 1fr; } }
+    .doc-gorc-matrix { border-collapse: collapse; font-size: .875rem; margin: .5rem 0 2rem; }
+    .doc-gorc-matrix th, .doc-gorc-matrix td { padding: .35rem .5rem; border-bottom: 1px solid var(--border); text-align: center; }
+    .doc-gorc-matrix tbody th { text-align: left; white-space: nowrap; font-weight: 600; }
+    .doc-gorc-matrix td.primary { color: var(--deliv-ink); font-size: 1.1rem; } .doc-gorc-matrix td.secondary { color: var(--deliv-ink); }
+    .doc-gorc-matrix tbody tr { cursor: pointer; } .doc-gorc-matrix tbody tr:hover, .doc-gorc-matrix tbody tr.is-on { background: var(--deliv-tint, var(--muted)); }
   </style>
 </head>
 <body>
@@ -77,6 +82,9 @@
         <div id="gorc-detail" class="spii-card"><p>Click a cell of the honeycomb.</p></div>
       </div>
       <div id="gorc-icons" class="doc-grid" style="margin-top:1rem"></div>
+      <h3>The deliverables and GORC</h3>
+      <p>Each SPII deliverable has its primary (full colour) and secondary (light) GORC elements, a draft: the values and principles are about the <b>rules of participation</b>, the landscape about <b>services and tools</b>, interoperability about <b>interoperability and standards</b>. Engagement and human capacity have no deliverable of their own. In a script: <code>SPII.deliverableGorc("2a")</code>; in the honeycomb: <code>SPII.gorcHoneycomb({ lit: primary, half: secondary })</code>. Click a deliverable to light its elements above.</p>
+      <div style="overflow-x:auto"><table class="doc-gorc-matrix" id="gorc-matrix"></table></div>
       <p>The research object types of the <a href="https://surf-ori.github.io/spii-2a-landscape-researcher-journey/taxonomy/">SPII 2A taxonomy</a> (draft): the kinds of research object a tool or service is meant for. Whoever maps a tool on the landscape first says which types it serves. As files in <code>assets/icons/research-objects/</code>; in a page <code>&lt;span class="spii-research-object" data-research-object="software"&gt;&lt;/span&gt;</code> (the text colour); in a script <code>SPII.researchObjectIcon("software", 20)</code>. Each type links to its concept in the taxonomy (<code>SPII.researchObject("software").concept</code>).</p>
       <div id="research-objects" class="doc-grid"></div>
       <p>The vocabularies under the lifecycles of the research landscape: tool classes and practices that the 2A explainer counts per segment of the wheel. As files in <code>assets/icons/vocabularies/</code>; in a page <code>&lt;span class="spii-vocabulary" data-vocabulary="prism"&gt;&lt;/span&gt;</code>, in a script <code>SPII.vocabularies</code>, <code>SPII.vocabulary(slug or scheme)</code> and <code>SPII.vocabularyIcon(slug, size, colour)</code>.</p>
@@ -172,9 +180,17 @@ SPIIWheel.load().then(function (model) {
           return '<div class="spii-card" style="display:flex;gap:.75rem;align-items:center"><span class="spii-activity" data-activity="' + text(i.name) + '" data-activity-group="' + g.id + '" style="--spii-activity-size:2rem" role="img" aria-label="' + text(i.name) + '"></span><span><strong>' + text(i.name) + '</strong><br><code>' + i.slug + '.svg</code></span></div>';
         }).join("") + '</div>';
       }).join("");
-      var gorcLit = [];
+      var gorcLit = [], gorcHalf = [];
+      var mx = document.getElementById("gorc-matrix");
+      mx.innerHTML = "<thead><tr><th>Deliverable</th>" + SPII.gorc.map(function (e) { return '<th title="' + text(e.title) + '"><span class="spii-gorc-icon" data-gorc="' + e.id + '" role="img" aria-label="' + text(e.title) + '"></span></th>'; }).join("") + "</tr></thead><tbody>" + SPII.deliverables.map(function (d) {
+        var g = SPII.deliverableGorc(d.id);
+        return '<tr data-deliverable="' + d.id + '" tabindex="0" role="button" aria-label="Light the GORC elements of ' + text(d.id.toUpperCase() + " " + d.short) + '"><th><span class="spii-hex" style="--spii-hex-size:1.4rem"></span> ' + text(d.id.toUpperCase() + " " + d.short) + "</th>" + SPII.gorc.map(function (e) { var k = g.primary.indexOf(e.id) >= 0 ? "primary" : g.secondary.indexOf(e.id) >= 0 ? "secondary" : ""; return '<td class="' + k + '" title="' + text(e.title + (k ? ": " + k : "")) + '">' + (k === "primary" ? "●" : k === "secondary" ? "○" : "") + "</td>"; }).join("") + "</tr>";
+      }).join("") + "</tbody>";
+      var pickDeliverable = function (row) { var g = SPII.deliverableGorc(row.getAttribute("data-deliverable")); gorcLit = g.primary.slice(); gorcHalf = g.secondary.slice(); gorcPaint(gorcLit[0]); mx.querySelectorAll("tr").forEach(function (r) { r.classList.toggle("is-on", r === row); }); };
+      mx.addEventListener("click", function (ev) { var r = ev.target.closest("tbody tr"); if (r) pickDeliverable(r); });
+      mx.addEventListener("keydown", function (ev) { var r = ev.target.closest("tbody tr"); if (r && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); pickDeliverable(r); } });
       function gorcPaint(sel) {
-        document.getElementById("gorc-hive").innerHTML = SPII.gorcHoneycomb({ lit: gorcLit, focusable: true });
+        document.getElementById("gorc-hive").innerHTML = SPII.gorcHoneycomb({ lit: gorcLit, half: gorcHalf, focusable: true });
         var e = SPII.gorcElement(sel);
         if (e) document.getElementById("gorc-detail").innerHTML = '<div style="display:flex;gap:.6rem;align-items:center"><span class="spii-gorc-icon" data-gorc="' + e.id + '" style="--spii-gorc-icon-size:2rem"></span><strong>' + text(e.title) + '</strong></div><p style="margin:.5rem 0 0">' + text(e.quote) + '</p><p class="muted" style="font-size:.8125rem;margin:.4rem 0 0">' + text(SPII.gorc && DATAGROUP(e.group)) + ' · <code>' + e.id + '</code></p>';
       }
