@@ -184,6 +184,17 @@ def research_object_css():
     return "\n".join(f'.spii-research-object[data-research-object="{i["slug"]}"] {{ --spii-research-object-icon: url("assets/icons/research-objects/{i["slug"]}.svg"); }}' for i in DATA["researchObjects"]["items"])
 
 
+def vocabulary_svg(item):
+    """One vocabulary icon as a file: a 24 x 24 stroke drawing in currentColor."""
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" '
+            f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="{html.escape(item["name"])}">{item["svg"]}</svg>\n')
+
+
+def vocabulary_css():
+    """One .spii-vocabulary[data-vocabulary="<slug>"] rule per vocabulary."""
+    return "\n".join(f'.spii-vocabulary[data-vocabulary="{i["slug"]}"] {{ --spii-vocabulary-icon: url("assets/icons/vocabularies/{i["slug"]}.svg"); }}' for i in DATA["vocabularies"]["items"])
+
+
 def main():
     (ASSETS / "hex").mkdir(parents=True, exist_ok=True)
     (ASSETS / "spii-logo.svg").write_text(logo())
@@ -199,6 +210,9 @@ def main():
     (ASSETS / "icons" / "research-objects").mkdir(parents=True, exist_ok=True)
     for i in DATA["researchObjects"]["items"]:
         (ASSETS / "icons" / "research-objects" / f'{i["slug"]}.svg').write_text(activity_svg(i))
+    (ASSETS / "icons" / "vocabularies").mkdir(parents=True, exist_ok=True)
+    for i in DATA["vocabularies"]["items"]:
+        (ASSETS / "icons" / "vocabularies" / f'{i["slug"]}.svg').write_text(vocabulary_svg(i))
     (ASSETS / "icons" / "gorc").mkdir(parents=True, exist_ok=True)
     for e in DATA["gorc"]["elements"]:
         (ASSETS / "icons" / "gorc" / f'{e["id"]}.svg').write_text(gorc_icon_svg(e))
@@ -207,6 +221,7 @@ def main():
     css.write_text(re.sub(r"/\* ACTIVITIES:BEGIN.*?ACTIVITIES:END \*/", lambda m: "/* ACTIVITIES:BEGIN (tools/build-assets.py) */\n" + activity_css() + "\n/* ACTIVITIES:END */", css.read_text(), flags=re.S))
     css.write_text(re.sub(r"/\* GORC:BEGIN.*?GORC:END \*/", lambda m: "/* GORC:BEGIN (tools/build-assets.py) */\n" + gorc_css() + "\n/* GORC:END */", css.read_text(), flags=re.S))
     css.write_text(re.sub(r"/\* RESEARCH-OBJECTS:BEGIN.*?RESEARCH-OBJECTS:END \*/", lambda m: "/* RESEARCH-OBJECTS:BEGIN (tools/build-assets.py) */\n" + research_object_css() + "\n/* RESEARCH-OBJECTS:END */", css.read_text(), flags=re.S))
+    css.write_text(re.sub(r"/\* VOCABULARIES:BEGIN.*?VOCABULARIES:END \*/", lambda m: "/* VOCABULARIES:BEGIN (tools/build-assets.py) */\n" + vocabulary_css() + "\n/* VOCABULARIES:END */", css.read_text(), flags=re.S))
     nav = ROOT / "spii-nav.js"
     src = nav.read_text()
     block = "/* DATA:BEGIN (tools/build-assets.py) */ " + json.dumps(DATA, ensure_ascii=False) + " /* DATA:END */"
