@@ -342,3 +342,5 @@ dialog:modal > form > :not(header):not(footer) { flex: 1 1 auto; min-height: 0; 
 .spii-wheel .w-block { transition: fill-opacity .2s; } .spii-wheel .w-block:hover { stroke: var(--foreground); stroke-width: 2; }
 .spii-wheel-scale { display: flex; flex-wrap: wrap; gap: .3rem 1rem; list-style: none; padding: 0; margin: .5rem 0; font-size: .8125rem; color: var(--muted-foreground); }
 .spii-wheel-scale li { display: flex; gap: .35rem; align-items: center; }
+.spii-wheel .w-badge rect, .w-badge rect { fill: var(--card, var(--background, #fff)); fill-opacity: .94; stroke: currentColor; stroke-opacity: .35; }
+.w-badge { color: var(--foreground, #161f18); } .w-badge text { font: 700 12px var(--font-sans, sans-serif); fill: currentColor; }

@@ -158,15 +158,16 @@
     // the stages: code at the inner end, icon with its name under it at the outer end
     s += '<g class="w-slices">';
     model.slices.forEach(function (sl, i) {
-      var c = COLOUR[sl.kind], mid = (i + 0.5) / G.n, cc = G.polar(mid, o.r1 - 58), ip = [cc[0], cc[1] - 12], lp = [cc[0], cc[1] + 22], cp = G.polar(mid, o.r0 + 17);
-      var words = sl.label.split(" & "), bl = o.blocks && o.blocks[sl.id], fg = o.blocks ? c : ON;
+      var c = sl.colour || COLOUR[sl.kind], mid = (i + 0.5) / G.n, cc = G.polar(mid, o.r1 - 58), ip = [cc[0], cc[1] - 12], lp = [cc[0], cc[1] + 22], cp = G.polar(mid, o.r0 + 17);
+      var amp = sl.label.indexOf(" & ") > 0, words = amp ? sl.label.split(" & ") : wrap2(sl.label), bl = o.blocks && o.blocks[sl.id], fg = o.blocks ? c : ON;
       s += '<g class="w-slice' + (o.blocks ? " has-blocks" : "") + '" data-id="' + sl.id + '" data-kind="' + sl.kind + '" tabindex="0" role="button" aria-label="' + esc(sl.label + (o.blocks ? blockSummary(bl, o) : "")) + '">';
       s += '<path class="w-band" d="' + G.arc(i, o.r0, o.r1) + '" fill="' + c + '"' + (o.blocks ? ' fill-opacity="0.07"' : "") + "/>";
       s += '<path class="w-hit" d="' + G.arc(i, o.r0, o.r1, 0) + '" fill="transparent"/>';
       if (o.blocks) s += blocks(G, i, sl, bl, c, o);
+      if (o.badges && o.badges[sl.id]) s += badges(G, i, o.badges[sl.id], o);
       s += icon(sl.icon, ip[0], ip[1], 34, fg);
       s += '<text class="w-label" x="' + lp[0].toFixed(1) + '" y="' + (lp[1] + 5 - (words.length - 1) * 8).toFixed(1) + '" text-anchor="middle" fill="' + fg + '">' +
-        words.map(function (w, k) { return '<tspan x="' + lp[0].toFixed(1) + '" dy="' + (k ? 16 : 0) + '">' + esc(w + (k < words.length - 1 ? " &" : "")) + "</tspan>"; }).join("") + "</text>";
+        words.map(function (w, k) { return '<tspan x="' + lp[0].toFixed(1) + '" dy="' + (k ? 16 : 0) + '">' + esc(w + (amp && k < words.length - 1 ? " &" : "")) + "</tspan>"; }).join("") + "</text>";
       s += '<text class="w-code" x="' + cp[0].toFixed(1) + '" y="' + (cp[1] + 4).toFixed(1) + '" text-anchor="middle"' + (o.blocks ? ' style="fill:' + c + '"' : "") + ">" + esc(sl.notation) + "</text>";
       s += "</g>";
     });
@@ -210,6 +211,19 @@
     });
     return s + "</g>";
   }
+  /* Badges: per segment, an icon and a count for each vocabulary shown (opts.badges: { <segment id>: [{ svg, viewBox, count, label }] }).
+     They sit between the code and the icon of the segment, two to a row when there are more than three. */
+  function badges(G, i, list, o) {
+    // centred in the middle band of the segment, stacked upright (two columns when there are more than three)
+    var mid = (i + 0.5) / G.n, two = list.length > 3, rows = two ? Math.ceil(list.length / 2) : list.length, c = G.polar(mid, (o.r0 + 30 + o.r1 - 95) / 2), s = '<g class="w-badges">';
+    list.forEach(function (b, k) {
+      var row = two ? Math.floor(k / 2) : k, col = two ? k % 2 : 0, w = 50, x = c[0] - (two ? (col ? -2 : w + 2) : w / 2), y = c[1] - rows * 11 + row * 22;
+      s += '<g class="w-badge" data-vocab="' + esc(b.id || "") + '"><title>' + esc(b.label + ": " + b.count) + '</title><rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w + '" height="20" rx="10"/>' +
+        '<svg x="' + (x + 5).toFixed(1) + '" y="' + (y + 3).toFixed(1) + '" width="14" height="14" viewBox="' + (b.viewBox || "0 0 24 24") + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + b.svg + "</svg>" +
+        '<text x="' + (x + 33).toFixed(1) + '" y="' + (y + 14.5).toFixed(1) + '" text-anchor="middle">' + b.count + "</text></g>";
+    });
+    return s + "</g>";
+  }
   function arcF(G, a0, a1, r0, r1) {
     var p = [G.polar(a0, r1), G.polar(a1, r1), G.polar(a1, r0), G.polar(a0, r0)];
     return "M" + f(p[0]) + "A" + r1 + "," + r1 + " 0 0 1 " + f(p[1]) + "L" + f(p[2]) + "A" + r0 + "," + r0 + " 0 0 0 " + f(p[3]) + "Z";
@@ -219,7 +233,7 @@
      Returns a model for draw() and shells(); its shell "maldreth" holds the stages, each over the segments it maps from,
      so shells(model2, ["maldreth"], opts) draws them; the arcs carry the stage ids in data-items. */
   function recentre(model, cw) {
-    var segs = cw.items.map(function (it, k) { return { id: it.id, label: it.label, notation: it.notation || String(k + 1), icon: it.icon || "", kind: it.kind || "m" }; });
+    var segs = cw.items.map(function (it, k) { return { id: it.id, label: it.label, notation: it.notation || String(k + 1), icon: it.icon || "", kind: it.kind || "m", colour: it.colour || cw.colour || "" }; });
     var stages = { id: "maldreth", label: "MaLDReTH stages (+ Assessment)", items: model.slices.map(function (s) {
       return { id: s.id, label: s.label, quality: "", why: "", shell: "", rel: {},
         strong: cw.items.filter(function (it) { return (it.strong || []).indexOf(s.id) >= 0; }).map(function (it) { return it.id; }),
@@ -239,11 +253,17 @@
   }
   // a model from plain segments, for a wheel that is not the taxonomy (no phases, objects or perspectives unless given)
   function fromSegments(list, extra) {
-    return Object.assign({ slices: list.map(function (x) { return { id: x.id, label: x.label, notation: x.notation || "", icon: x.icon || "", kind: x.kind || "m", audience: x.audience || [] }; }),
+    return Object.assign({ slices: list.map(function (x) { return { id: x.id, label: x.label, notation: x.notation || "", icon: x.icon || "", kind: x.kind || "m", colour: x.colour || "", audience: x.audience || [] }; }),
       phases: [], objects: [], perspIcons: {}, perspectives: {}, crosswalks: {} }, extra || {});
   }
 
   // a curved chevron from fraction f0 to f1 between radii r0 and r1: a notch at the start, a point at the end
+  // a long label on two lines, broken at the space nearest the middle
+  function wrap2(s) {
+    if (s.length <= 14 || s.indexOf(" ") < 0) return [s];
+    var best = -1; for (var i = 0; i < s.length; i++) if (s[i] === " " && (best < 0 || Math.abs(i - s.length / 2) < Math.abs(best - s.length / 2))) best = i;
+    return [s.slice(0, best), s.slice(best + 1)];
+  }
   function chevron(G, f0, f1, r0, r1) {
     var rm = (r0 + r1) / 2, t = 16 / rm / (2 * Math.PI), a0 = f0 + 0.0025, a1 = f1 - 0.0025, large = a1 - a0 > 0.5 ? 1 : 0;
     var p = [G.polar(a0, r1), G.polar(a1, r1), G.polar(a1 + t, rm), G.polar(a1, r0), G.polar(a0, r0), G.polar(a0 + t, rm)];
@@ -283,17 +303,23 @@
           if (ex) ex.items.push(it); else arcs.push({ key: key, i0: rn[0], i1: rn[1], label: it.shell || it.label, items: [it] });
         });
       });
+      // arcs over exactly the same segments share that range side by side (when the shell is finer than the main circle)
+      var same = {};
+      arcs.forEach(function (a) { a.s = a.i0; a.e = a.i1 + 1; (same[a.i0 + "-" + a.i1] = same[a.i0 + "-" + a.i1] || []).push(a); });
+      Object.keys(same).forEach(function (k) { var grp = same[k], w = (grp[0].e - grp[0].s) / grp.length, s0 = grp[0].s; if (grp.length > 1) grp.forEach(function (a, j) { a.s = s0 + j * w; a.e = s0 + (j + 1) * w; }); });
       // lanes: an arc goes in the first lane where it does not overlap another
       var lanes = [];
-      arcs.sort(function (a, b) { return a.i0 - b.i0 || (b.i1 - b.i0) - (a.i1 - a.i0); }).forEach(function (a) {
-        var l = 0; while (lanes[l] && lanes[l].some(function (b) { return !(a.i1 < b.i0 || a.i0 > b.i1); })) l++;
+      arcs.sort(function (a, b) { return a.s - b.s || (b.e - b.s) - (a.e - a.s); }).forEach(function (a) {
+        var l = 0; while (lanes[l] && lanes[l].some(function (b) { return a.s < b.e - 1e-9 && b.s < a.e - 1e-9; })) l++;
         (lanes[l] = lanes[l] || []).push(a); a.lane = l;
       });
       s += '<g class="w-shell" data-cw="' + cid + '">';
       arcs.forEach(function (a, k) {
         var r0 = r + a.lane * SH.lane, r1 = r0 + SH.band, q = a.items.map(function (it) { return it.quality; }).filter(Boolean)[0] || "";
-        s += '<g class="w-shell-arc" data-cw="' + cid + '" data-items="' + a.items.map(function (it) { return it.id; }).join(" ") + '" data-quality="' + esc(q.toLowerCase()) + '" tabindex="0" role="button" aria-label="' + esc(a.label + " (" + cw.label + ")") + '"><path d="' + band(G, a.i0, a.i1 + 1, r0, r1) + '"/>' +
-          arcText(G, "w-sh-" + (o.idp || "") + cid + "-" + k, a.i0 / G.n, (a.i1 + 1) / G.n, (r0 + r1) / 2, a.label, "w-shell-label") + "<title>" + esc(a.items.map(function (it) { return it.label + (it.quality ? " (" + it.quality + ")" : ""); }).join(", ")) + "</title></g>";
+        // cw.style "chevron": curved chevrons that fall into each other (as the research phases), else bands
+        var chev = cw.style === "chevron", tip = chev ? 16 / ((r0 + r1) / 2) / (2 * Math.PI) : 0;
+        s += '<g class="w-shell-arc' + (chev ? " is-chevron" : "") + '" data-cw="' + cid + '" data-items="' + a.items.map(function (it) { return it.id; }).join(" ") + '" data-quality="' + esc(q.toLowerCase()) + '" tabindex="0" role="button" aria-label="' + esc(a.label + " (" + cw.label + ")") + '"><path d="' + (chev ? chevron(G, a.s / G.n, a.e / G.n, r0, r1) : band(G, a.s, a.e, r0, r1)) + '"/>' +
+          arcText(G, "w-sh-" + (o.idp || "") + cid + "-" + k, a.s / G.n + tip, a.e / G.n, (r0 + r1) / 2, a.label, "w-shell-label") + "<title>" + esc(a.items.map(function (it) { return it.label + (it.quality ? " (" + it.quality + ")" : ""); }).join(", ")) + "</title></g>";
       });
       s += "</g>";
       r += (lanes.length || 1) * SH.lane + SH.between;
