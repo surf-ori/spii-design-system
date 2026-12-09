@@ -27,6 +27,7 @@
   --spii-2a: #E8702A;  --spii-2b: #B04A12;
   --spii-3a: #1F86C1;  --spii-3b: #145F8C;
   /* GORC essential elements (honeycomb): social elements on the surface, underpinning in blue, the core in navy, lit in orange */
+  --spii-land-m: light-dark(#1f5c43, #59b98a); --spii-land-cycle: light-dark(#2a7a55, #9fdcbc); --spii-land-spii: light-dark(#52247D, #c4a3ea); --spii-wheel-on-band: light-dark(#fff, #10140f); --spii-phase: light-dark(#c9d6cf, #2d3a33);
   --spii-gorc-navy: light-dark(#2a2462, #c4bff2); --spii-gorc-blue: light-dark(#1b74b9, #5aa5de); --spii-gorc-lit: light-dark(#e8702a, #f2a46b); --spii-gorc-on-lit: light-dark(#fff, #160c05);
   --spii-1a-ink: light-dark(#6A2FA0, #C9A2EC);  --spii-1b-ink: light-dark(#52247D, #B793DA);
   --spii-2a-ink: light-dark(#A84A10, #F39A63);  --spii-2b-ink: light-dark(#9A3F0E, #E98A55);
@@ -322,3 +323,22 @@ dialog:modal:has(> form) { overflow: hidden; display: flex; flex-direction: colu
 dialog:modal > form { flex: 1 1 auto; min-height: 0; max-height: 100%; display: flex; flex-direction: column; margin: 0; }
 dialog:modal > form > header, dialog:modal > form > footer { flex: 0 0 auto; }
 dialog:modal > form > :not(header):not(footer) { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+
+/* Research landscape wheel (spii-wheel.js). Put the markup of SPIIWheel.draw() in <svg class="spii-wheel" viewBox="-480 -480 960 960">.
+   The stages are the MaLDReTH stages plus Assessment from the 2A taxonomy, or any segments (SPIIWheel.fromSegments).
+   With opts.blocks each stage holds graded blocks, for compliance per stage (SPIIWheel.scaleLegend for the legend). */
+.spii-wheel { display: block; width: 100%; height: auto; font-family: var(--font-sans, sans-serif); color: var(--foreground); }
+.spii-wheel .w-band { fill-opacity: .9; } .spii-wheel .w-slice[data-kind="cycle"] .w-band { fill-opacity: .72; }
+.spii-wheel .w-slice.has-blocks .w-band { fill-opacity: .07; }
+.spii-wheel .w-slice { cursor: pointer; outline: none; }
+.spii-wheel .w-slice:focus-visible .w-band, .spii-wheel .w-slice.is-selected .w-band { stroke: var(--foreground); stroke-width: 4; }
+.spii-wheel .w-label { font-size: 15px; font-weight: 700; } .spii-wheel .w-code { font: 600 11px var(--font-mono, monospace); fill: var(--spii-wheel-on-band); opacity: .85; }
+.spii-wheel .w-hub { fill: var(--card, var(--background)); stroke: var(--border); stroke-width: 2; }
+.spii-wheel .w-hub-title { font-size: 19px; font-weight: 700; fill: var(--foreground); }
+.spii-wheel .w-object circle { fill: var(--background); stroke: var(--border); stroke-width: 1.5; } .spii-wheel .w-centre:has(.w-object) .w-hub-title { display: none; }
+.spii-wheel .w-persp .p-seg { fill: var(--background); stroke: var(--card, var(--background)); stroke-width: 2; } .spii-wheel .w-persp .p-icon { color: var(--spii-gorc-blue); }
+.spii-wheel .w-phase { fill: var(--spii-phase); stroke: var(--card, var(--background)); stroke-width: 2; }
+.spii-wheel .w-phase-label { font: 700 12px var(--font-sans, sans-serif); letter-spacing: .08em; text-transform: uppercase; fill: var(--foreground); }
+.spii-wheel .w-block { transition: fill-opacity .2s; } .spii-wheel .w-block:hover { stroke: var(--foreground); stroke-width: 2; }
+.spii-wheel-scale { display: flex; flex-wrap: wrap; gap: .3rem 1rem; list-style: none; padding: 0; margin: .5rem 0; font-size: .8125rem; color: var(--muted-foreground); }
+.spii-wheel-scale li { display: flex; gap: .35rem; align-items: center; }
