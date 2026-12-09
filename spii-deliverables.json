@@ -16,7 +16,18 @@
       "url": "https://surf-ori.github.io/spii-1a-values-and-principles/",
       "repo": "spii-1a-values-and-principles",
       "colour": "#7B3FB0",
-      "pictogram": "balance"
+      "pictogram": "balance",
+      "gorc": {
+        "primary": [
+          "rules",
+          "governance"
+        ],
+        "secondary": [
+          "sustainability",
+          "engagement"
+        ],
+        "note": "The shared values and principles are the rules of participation and access of the commons, with its governance; they also speak to sustainability and engagement."
+      }
     },
     {
       "id": "1b",
@@ -28,7 +39,17 @@
       "url": "https://surf-ori.github.io/spii-1b-principles-alignment-tool/",
       "repo": "spii-1b-principles-alignment-tool",
       "colour": "#52247D",
-      "pictogram": "gauge"
+      "pictogram": "gauge",
+      "gorc": {
+        "primary": [
+          "rules",
+          "governance"
+        ],
+        "secondary": [
+          "sustainability"
+        ],
+        "note": "The alignment tool assesses an infrastructure against those rules and principles (POSI: governance, sustainability, insurance)."
+      }
     },
     {
       "id": "2a",
@@ -40,7 +61,17 @@
       "url": "https://surf-ori.github.io/spii-2a-landscape-researcher-journey/",
       "repo": "spii-2a-landscape-researcher-journey",
       "colour": "#E8702A",
-      "pictogram": "journey"
+      "pictogram": "journey",
+      "gorc": {
+        "primary": [
+          "services",
+          "research-objects"
+        ],
+        "secondary": [
+          "ict"
+        ],
+        "note": "The landscape places services and tools on the stages of research, read for all research objects; enabling services rest on ICT."
+      }
     },
     {
       "id": "2b",
@@ -52,7 +83,17 @@
       "url": "https://surf-ori.github.io/spii-2b-infrastructure-mapping/",
       "repo": "spii-2b-infrastructure-mapping",
       "colour": "#B04A12",
-      "pictogram": "map"
+      "pictogram": "map",
+      "gorc": {
+        "primary": [
+          "services"
+        ],
+        "secondary": [
+          "research-objects",
+          "ict"
+        ],
+        "note": "The mapping places real infrastructures on that landscape."
+      }
     },
     {
       "id": "3a",
@@ -64,7 +105,18 @@
       "url": "https://surf-ori.github.io/spii-3a-capabilities-interoperability/",
       "repo": "spii-3a-capabilities-interoperability",
       "colour": "#1F86C1",
-      "pictogram": "interop"
+      "pictogram": "interop",
+      "gorc": {
+        "primary": [
+          "interoperability",
+          "standards"
+        ],
+        "secondary": [
+          "ict",
+          "rules"
+        ],
+        "note": "The guidelines are about interoperability and the standards for it; data contracts also carry access and licence terms, and AAI and PIDs are ICT."
+      }
     },
     {
       "id": "3b",
@@ -76,7 +128,17 @@
       "url": "https://surf-ori.github.io/spii-3b-toolbox-shared-tools/",
       "repo": "spii-3b-toolbox-shared-tools",
       "colour": "#145F8C",
-      "pictogram": "checklist"
+      "pictogram": "checklist",
+      "gorc": {
+        "primary": [
+          "interoperability",
+          "standards"
+        ],
+        "secondary": [
+          "ict"
+        ],
+        "note": "The assessment tool checks an infrastructure against the interoperability guidelines."
+      }
     }
   ],
   "activities": {
@@ -375,7 +437,8 @@
         "path": "M4 4h3.5v16H4zM9.5 4H13v16H9.5zM15 5.2l3.3-.9 3.6 15.4-3.3.9z",
         "quote": "Research Objects are the outputs of the research process, but can also be inputs to later processes."
       }
-    ]
+    ],
+    "_deliverables": "Each deliverable has its primary and secondary GORC elements (deliverables[].gorc), a SPII draft: values and principles are about the rules of participation, the landscape about services and tools, interoperability about interoperability and standards. Engagement and human capacity have no deliverable of their own."
   },
   "vocabularies": {
     "_about": "The vocabularies (subclasses) under the lifecycles of the SPII 2A taxonomy, each with an icon (24 x 24, stroke drawings). Source of assets/icons/vocabularies/ and of SPII.vocabularies in spii-nav.js; run tools/build-assets.py after a change.",
