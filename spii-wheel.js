@@ -4,6 +4,7 @@
    per stage with graded blocks (opts.blocks, opts.scale; see blocks()).
      SPIIWheel.fromSegments(list)       -> a model from plain segments [{ id, label, notation, icon, kind }], without the taxonomy
      SPIIWheel.scaleLegend(scale)       -> HTML legend for a grading scale
+     SPIIWheel.recentre(model, crosswalk) -> a model with that lifecycle as the main circle and the stages as shell "maldreth"
      SPIIWheel.load(url)                -> Promise of a model
      SPIIWheel.draw(model, opts)        -> SVG markup (a <g>) of the wheel
      SPIIWheel.shellOuter(model, ids, opts) -> outer radius of the shells
@@ -197,14 +198,34 @@
   function strength(scale, j) { return 0.3 + 0.7 * (j / Math.max(1, scale.length - 1)); }
   function blocks(G, i, sl, list, c, o) {
     list = list || []; if (!list.length) return "";
-    var scale = o.scale || SCALE, ra = o.r0 + 30, rb = o.r1 - 112, h = (rb - ra) / list.length, gap = Math.min(3, h * 0.15), s = '<g class="w-blocks">';
+    // opts.blockCols: blocks side by side in that many columns per stage (default 1: one stack from the inner end out)
+    var cols = Math.max(1, o.blockCols || 1), rows = Math.ceil(list.length / cols);
+    var scale = o.scale || SCALE, ra = o.r0 + 30, rb = o.r1 - 112, h = (rb - ra) / rows, gap = Math.min(3, h * 0.15), s = '<g class="w-blocks">';
+    var f0 = i / G.n + 0.012, fw = (1 / G.n - 0.024) / cols, fg = Math.min(0.0025, fw * 0.12);
     list.forEach(function (b, k) {
       var lv = blockLevel(b), at = -1; scale.forEach(function (x, j) { if (x.id === lv) at = j; });
       var lvl = scale[at], fill = at < 0 ? "none" : lvl.colour || c, op = at < 0 || lvl.colour ? 1 : strength(scale, at);
       var lab = (b && b.label ? b.label + ": " : "") + (lvl ? lvl.label : lv == null ? "Not answered" : lv === "na" ? "Not applicable" : lv);
-      s += '<path class="w-block' + (at < 0 ? " is-open" : "") + '" data-id="' + sl.id + '" data-block="' + k + '" data-level="' + esc(lv == null ? "" : lv) + '" d="' + G.arc(i, ra + k * h, ra + (k + 1) * h - gap, 0.012) + '" fill="' + fill + '" fill-opacity="' + op.toFixed(2) + '"' + (at < 0 ? ' stroke="' + c + '" stroke-dasharray="3 3" stroke-width="1.5"' : "") + "><title>" + esc(lab) + "</title></path>";
+      s += '<path class="w-block' + (at < 0 ? " is-open" : "") + '" data-id="' + sl.id + '" data-block="' + k + '" data-level="' + esc(lv == null ? "" : lv) + '" d="' + arcF(G, f0 + (k % cols) * fw + (cols > 1 ? fg / 2 : 0), f0 + (k % cols + 1) * fw - (cols > 1 ? fg / 2 : 0), ra + Math.floor(k / cols) * h, ra + (Math.floor(k / cols) + 1) * h - gap) + '" fill="' + fill + '" fill-opacity="' + op.toFixed(2) + '"' + (at < 0 ? ' stroke="' + c + '" stroke-dasharray="3 3" stroke-width="1.5"' : "") + "><title>" + esc(lab) + "</title></path>";
     });
     return s + "</g>";
+  }
+  function arcF(G, a0, a1, r0, r1) {
+    var p = [G.polar(a0, r1), G.polar(a1, r1), G.polar(a1, r0), G.polar(a0, r0)];
+    return "M" + f(p[0]) + "A" + r1 + "," + r1 + " 0 0 1 " + f(p[1]) + "L" + f(p[2]) + "A" + r0 + "," + r0 + " 0 0 0 " + f(p[3]) + "Z";
+  }
+  /* Swap the main circle: put another lifecycle in the middle and lay the MaLDReTH stages round it as a shell.
+     cw: a crosswalk of the model (model.crosswalks[id]) or any { id, label, items: [{ id, label, strong: [stage ids], weak: [stage ids], kind? }] }.
+     Returns a model for draw() and shells(); its shell "maldreth" holds the stages, each over the segments it maps from,
+     so shells(model2, ["maldreth"], opts) draws them; the arcs carry the stage ids in data-items. */
+  function recentre(model, cw) {
+    var segs = cw.items.map(function (it, k) { return { id: it.id, label: it.label, notation: it.notation || String(k + 1), icon: it.icon || "", kind: it.kind || "m" }; });
+    var stages = { id: "maldreth", label: "MaLDReTH stages (+ Assessment)", items: model.slices.map(function (s) {
+      return { id: s.id, label: s.label, quality: "", why: "", shell: "", rel: {},
+        strong: cw.items.filter(function (it) { return (it.strong || []).indexOf(s.id) >= 0; }).map(function (it) { return it.id; }),
+        weak: cw.items.filter(function (it) { return (it.weak || []).indexOf(s.id) >= 0; }).map(function (it) { return it.id; }) };
+    }) };
+    return fromSegments(segs, { objects: model.objects, crosswalks: { maldreth: stages }, centre: cw.id || "", source: model });
   }
   function blockSummary(list, o) {
     if (!list || !list.length) return ", not assessed";
@@ -309,5 +330,5 @@
     }).join("") + "</ol>";
   }
 
-  window.SPIIWheel = { TAX: TAX, load: load, parse: parse, draw: draw, shells: shells, shellOuter: shellOuter, fromSegments: fromSegments, scaleLegend: scaleLegend, SCALE: SCALE, chips: chips, legend: legend, geometry: geometry, esc: esc };
+  window.SPIIWheel = { TAX: TAX, load: load, parse: parse, draw: draw, shells: shells, shellOuter: shellOuter, fromSegments: fromSegments, recentre: recentre, scaleLegend: scaleLegend, SCALE: SCALE, chips: chips, legend: legend, geometry: geometry, esc: esc };
 })();
