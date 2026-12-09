@@ -44,7 +44,7 @@
     var order = m.concat(beyond);
     var up = function (id, d) { d = d || 0; if (order.indexOf(id) >= 0) return [id]; var c = concepts[id]; if (!c || d > 4) return []; return (c.replacedBy.length ? c.replacedBy : c.broader).reduce(function (a, x) { return a.concat(up(x, d + 1)); }, []); };
     // tool classes: PRISM categories (skos:narrower) and the SPII activities and EOSC service classes (skos:narrowMatch)
-    var VOCAB = { "kramer-bosman-workflow": "Scholarly Communication Lifecycle (Bosman&Kramer): research activities", "spii-activities": "SPII research activities", "eosc-service-classification": "EOSC service classification" };
+    var VOCAB = { "kramer-bosman-workflow": "Scholarly Communication Lifecycle (Bosman&Kramer): research activities", "spii-activities": "SPII research activities", "eosc-service-classification": "EOSC service classification", "kramer-bosman-tool-functions": "Scholarly Communication Lifecycle (Bosman&Kramer): tool functions", "open-science-practices": "Open science practices (Bosman et al., 2026)" };
     var tc = function (n) { return n ? { id: short(n["@id"]), uri: n["@id"], label: val(n["skos:prefLabel"]), def: val(n["skos:definition"]) || val(n["skos:note"]) || "", examples: arr(n["skos:example"]).map(val), use: val(n["skos:scopeNote"]) || "", icon: n["spii:iconSvg"] || "" } : null; };
     var slices = order.map(function (id) {
       var c = concepts[id], node = byId[base + "#" + id], nm = arr(node["skos:narrowMatch"]).map(function (x) { return byId[x["@id"]]; }).filter(Boolean);
