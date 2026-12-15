@@ -3,8 +3,8 @@
    import from JSON files with a drop zone. Plus the joint summary of one infrastructure (as a service) across the
    tools, the "dossier": its description and place on the landscape (2B), its principles (1B) and its
    interoperability (3B). Each tool keeps its own part in its own format; this file only reads the formats that
-   are already shared (the catalogue's service bundle, the 1B report, the 3B report) and the principles summary that
-   1B writes for it. No dependencies; uses SPIIJourney (spii-journey.js) and SPIIWheel (spii-wheel.js) when there.
+   are already shared (the catalogue's service bundle, the 1B report, the 3B report), the principles summary that
+   1B writes for it and the answers of 3B's assessment form. No dependencies; uses SPIIJourney (spii-journey.js) and SPIIWheel (spii-wheel.js) when there.
 
    Documents: a list of blocks, from which Word, the print HTML and Markdown are made:
      { title }, { meta }, { h2 }, { h3 }, { p: runs }, { note }, { table: { widths, head, rows } }, { pagebreak: true }
@@ -15,13 +15,13 @@
    SPIIExport.menu(anchor, { scope, items, pick })     the export menu (items: "word", "print", "json", "markdown", or own)
    SPIIExport.importDialog({ title, intro, pick })      the import dialog (drop zone or file choice; JSON files)
    SPIIExport.dossier.collect(service, given) -> Promise of the dossier (service: { id, name, ... }, as SPIIJourney keeps it;
-                                        given: parts the tool has at hand, e.g. { interoperability: { source, report } })
+                                        given: parts the tool has at hand, e.g. { interoperability: { source, report, answers } })
    SPIIExport.exportMenu(anchor, service, given, toast) -> the export menu of that service's joint summary
    SPIIExport.dossier.doc(dossier)      -> the document of the joint summary
    SPIIExport.dossier.save(kind, d)     -> downloads or prints it
    SPIIExport.dossier.importFiles(files) -> Promise: dossiers from JSON files; each part goes to its tool
    SPIIExport.dossier.applier(part, fn) -> a tool takes its part ("description", "principles", "interoperability")
-   SPIIExport.dossier.writePart(serviceId, part, value) -> a tool keeps its summary for the dossier (1B: principles)
+   SPIIExport.dossier.writePart(serviceId, part, value) -> a tool keeps its summary for the dossier (1B: principles; 3B: interoperability answers)
    SPIIExport.journeyActions()          -> Export and Import for the journey bar: the same in every tool
    All text is escaped in every format; links only http(s). */
 (function () {
@@ -254,6 +254,30 @@
   }
   function getJson(u) { return fetch(u, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
   function validReport3b(r) { return r && typeof r === "object" && r.guidelinesResults && typeof r.guidelinesResults === "object"; }
+  // A person's answers on the interoperability guidelines, kept by 3B: { "G1.1": { level, note, by, title } }.
+  // by "check" means 3B filled it in from its automatic check; a person can overrule it (by "person").
+  var LEVEL3 = { "compliant": ["Compliant", "1F7A4D"], "progress": ["Making progress", "9A6700"], "non-compliant": ["Not compliant", "B3261E"], "na": ["Not applicable", "7B847C"] };
+  function cleanAnswers(a) {
+    var out = {}; if (!a || typeof a !== "object" || Array.isArray(a)) return out;
+    Object.keys(a).forEach(function (g) {
+      var x = a[g]; if (!/^[A-Z]{1,3}\d+(\.\d+)?$/.test(g) || !x || typeof x !== "object") return;
+      var lv = LEVEL3[x.level] ? x.level : "", note = str(x.note).slice(0, 2000); if (!lv && !note) return;
+      out[g] = { level: lv, note: note, by: x.by === "check" ? "check" : "person", title: str(x.title).slice(0, 200) };
+    });
+    return out;
+  }
+  // answers given in 1B before the guidelines moved to 3B (1B's framework "spii-interop", ids like spii-g1-1 for G1.1)
+  function answers1b(principles) {
+    var f = principles && principles.report && principles.report.frameworks, out = {};
+    Object.keys((f && typeof f === "object") ? f : {}).filter(function (k) { return /^spii-interop/.test(k); }).forEach(function (k) {
+      Object.keys(f[k] || {}).forEach(function (pid) {
+        var m = /^spii-([a-z]+)(\d+)(?:-(\d+))?$/.exec(pid), x = f[k][pid] || {}; if (!m) return;
+        if (/^Checked (automatically|in the browser) by SPII 3B\./.test(str(x.notes))) return; // 3B's own copy, not a person's
+        out[m[1].toUpperCase() + m[2] + (m[3] ? "." + m[3] : "")] = { level: x.status, note: x.notes, by: "person" };
+      });
+    });
+    return cleanAnswers(out);
+  }
 
   function collect(service, given) { // given: parts the calling tool has at hand ({ interoperability: { source, report } })
     given = given || {};
@@ -266,8 +290,9 @@
       : getJson(CATALOGUE).then(function (l) { return (l || []).filter(function (b) { return b && b.id === sid; })[0] || null; }).catch(function () { return null; });
     // 3B: the latest check in this browser, else the weekly report
     var checks = (load(CHECKS_3B) || []).filter(function (m) { return m && m.serviceId === sid && validReport3b(m.report); });
-    var interopP = given.interoperability && validReport3b(given.interoperability.report) ? Promise.resolve(given.interoperability)
-      : pend.interoperability && validReport3b(pend.interoperability.report) ? Promise.resolve(pend.interoperability)
+    var pick = function (x) { return { source: x.source === "browser" ? "browser" : "weekly", report: x.report }; };
+    var interopP = given.interoperability && validReport3b(given.interoperability.report) ? Promise.resolve(pick(given.interoperability))
+      : pend.interoperability && validReport3b(pend.interoperability.report) ? Promise.resolve(pick(pend.interoperability))
       : checks.length ? Promise.resolve({ source: "browser", report: checks[0].report })
       : getJson(INDEX_3B).then(function (idx) { var s = (idx.services || []).filter(function (x) { return x.slug === slug; })[0]; return s ? getJson(s.report).then(function (r) { return validReport3b(r) ? { source: "weekly", report: r } : null; }) : null; }).catch(function () { return null; });
     return Promise.all([bundleP, interopP, landscapeModel()]).then(function (x) {
@@ -276,13 +301,17 @@
       var practice = {}; if (model && model.slices) model.slices.forEach(function (s) { (s.classes || []).forEach(function (cl) { if (cl.vocab === "open-science-practices") (cl.items || []).forEach(function (p) { practice[p.id] = p.label; }); }); });
       var stages = (Array.isArray(c.landscape) && c.landscape.length ? c.landscape : (service.landscape || [])).map(function (id) { return { id: str(id), label: label(id) }; });
       var principles = own.principles || (pend.principles && pend.principles.frameworks ? pend.principles : null);
+      // the answers on the interoperability guidelines: 3B's (given, kept or imported), and any left in 1B from before
+      var gi = given.interoperability || {}, ans = Object.assign({}, answers1b(principles), cleanAnswers(pend.interoperability && pend.interoperability.answers),
+        cleanAnswers(own.interoperability && own.interoperability.answers), cleanAnswers(gi.answers));
+      var interop = x[1] || Object.keys(ans).length ? Object.assign({}, x[1] || {}, { answers: ans }) : null;
       return {
         _readme: "Joint summary of one infrastructure across the SPII tools: its description and place on the research landscape (2B), its principles (1B) and its interoperability (3B). Import it in any of them to continue.",
         format: FORMAT, exportedOn: new Date().toISOString(),
         service: { id: sid, name: str((bundle && bundle.service && bundle.service.name) || service.name), webpage: http((bundle && bundle.service && bundle.service.webpage) || service.webpage), address: http(service.address) },
         description: bundle ? { bundle: bundle, stages: stages, practices: (c.practices || []).map(function (p) { return { id: str(p), label: practice[p] || str(p) }; }) } : null,
         principles: principles,
-        interoperability: x[1]
+        interoperability: interop
       };
     });
   }
@@ -299,13 +328,14 @@
     // (its framework "spii-interop"), merged per recommendation; part 3 has the principle frameworks only.
     var allFws = (d.principles && d.principles.frameworks) || [];
     var isInterop = function (f) { return /^spii-interop/.test(str(f.id)); };
-    var fws = allFws.filter(function (f) { return !isInterop(f); }), interop = interopRows(i3, allFws.filter(isInterop)[0]);
+    var fws = allFws.filter(function (f) { return !isInterop(f); }), interop = interopRows(i3, cleanAnswers(d.interoperability && d.interoperability.answers));
     var manual = interop.filter(function (r) { return !r.auto; }), manualDone = manual.filter(function (r) { return r.answer; }).length;
+    var manualAll = Math.max(manual.length, Number(sc3.manual || 0)); // the report counts the recommendations a person assesses
     doc.push({ table: { widths: [3000, 2000, 4600], head: ["Part", "Tool", "Result"], rows: [
       ["Description", "SPII 2B", b ? "Described" + (c.filledInOn ? " on " + c.filledInOn : "") : "Not described yet"],
       ["Place on the research landscape", "SPII 2B (2A taxonomy)", d.description && d.description.stages.length ? d.description.stages.map(function (x) { return x.label; }).join(", ") : "Not mapped yet"],
       ["Principles", "SPII 1B", fws.length ? fws.map(function (f) { return f.title + ": " + pct(f.score) + " (" + f.answered + "/" + f.total + ")"; }).join("; ") : "Not aligned yet"],
-      ["Interoperability", "SPII 3B", i3 ? Number(sc3.valid || 0) + " of " + Number(sc3.checked || 0) + " recommendations found and valid; critical " + Number(sc3.criticalValid || 0) + " of " + Number(sc3.critical || 0) + (d.interoperability.source === "browser" ? " (checked in the browser)" : " (weekly check)") + (manual.length ? "; " + manualDone + " of " + manual.length + " assessed by a person (1B)" : "") : manual.length && manualDone ? manualDone + " of " + manual.length + " assessed by a person (1B); not checked automatically yet" : "Not checked yet"]
+      ["Interoperability", "SPII 3B", i3 ? Number(sc3.valid || 0) + " of " + Number(sc3.checked || 0) + " recommendations found and valid; critical " + Number(sc3.criticalValid || 0) + " of " + Number(sc3.critical || 0) + (d.interoperability.source === "browser" ? " (checked in the browser)" : " (weekly check)") + (manualAll ? "; " + manualDone + " of " + manualAll + " assessed by a person (1B)" : "") : manualAll && manualDone ? manualDone + " of " + manualAll + " assessed by a person (1B); not checked automatically yet" : "Not checked yet"]
     ] } });
 
     doc.push({ h2: "1. Description" });
@@ -345,30 +375,29 @@
     if (!i3 && !manualDone) doc.push({ note: "Not checked yet. Check it in SPII 3B." });
     else {
       if (i3) doc.push({ p: [{ text: Number(sc3.valid || 0) + " of " + Number(sc3.checked || 0) + " recommendations found and valid", b: true }, ", critical " + Number(sc3.criticalValid || 0) + " of " + Number(sc3.critical || 0) + ". Checked " + (d.interoperability.source === "browser" ? "in the browser" : "by the weekly check") + " on " + str(i3.checkedOn).slice(0, 10) + " at " + http(i3.address) + ", against the SPII Interoperability Guidelines" + (i3.guidelinesVersion ? " (" + i3.guidelinesVersion + ")" : "") + "."] });
-      if (manual.length) doc.push({ p: [{ text: manualDone + " of " + manual.length + " recommendations that cannot be seen from outside", b: true }, " are assessed by a person, in SPII 1B."] });
-      doc.push({ table: { widths: [3000, 1800, 1800, 3000], head: ["Recommendation", "Checked automatically (3B)", "Assessed by a person (1B)", "Observed, or notes"], rows: interop.map(function (r) {
+      if (manualAll) doc.push({ p: [{ text: manualDone + " of " + manualAll + " recommendations that cannot be seen from outside", b: true }, " are assessed by a person, in SPII 3B."] });
+      doc.push({ table: { widths: [3000, 1800, 1800, 3000], head: ["Recommendation", "Checked automatically (3B)", "Assessed by a person (3B)", "Observed, or notes"], rows: interop.map(function (r) {
         return [r.id + " " + r.title, r.auto ? [{ text: VERDICT[r.auto], b: true, color: VCOLOR[r.auto] }] : [{ text: "for a person", color: "7B847C" }],
-          r.answer ? [{ text: r.answer, b: true, color: r.color }] : [{ text: r.auto ? "–" : "Not assessed yet", color: "7B847C" }], r.auto ? r.observed : r.note];
+          r.answer ? [{ text: r.answer, b: true, color: r.color }] : [{ text: r.auto ? "–" : "Not assessed yet", color: "7B847C" }], [r.observed, r.note].filter(Boolean).join(" · ")];
       }) } });
-      if (manual.length > manualDone) doc.push({ note: (manual.length - manualDone) + " recommendations are still to be assessed by a person: open the infrastructure in SPII 1B, framework SPII Interoperability." });
+      if (manualAll > manualDone) doc.push({ note: (manualAll - manualDone) + " recommendations are still to be assessed by a person: open the infrastructure in SPII 3B and answer them in its form." });
     }
     doc.push({ note: "Made with the SPII tools (2B, 1B, 3B) on " + today() + ". The interoperability check is automatic and can be wrong: treat it as the start of a conversation, not as a verdict." });
     return doc;
   }
-  // the recommendations of the interoperability guidelines: 3B's automatic verdicts and 1B's answers, by recommendation id
-  function interopRows(i3, fw) {
-    var rows = {}, order = [], key = function (s) { var m = /^([A-Z]+\d+(?:\.\d+)?)\b/.exec(str(s).trim()); return m ? m[1] : ""; };
-    var at = function (id, title) { if (!rows[id]) { rows[id] = { id: id, title: str(title).replace(/^[A-Z]+\d+(?:\.\d+)?:?\s*/, "").replace(/\s*\((critical|important|useful|no level)[^)]*\)\s*$/, "") }; order.push(id); } return rows[id]; };
-    ((fw && fw.sections) || []).forEach(function (sec) { (sec.rows || []).forEach(function (r) {
-      var id = key(r.title); if (!id) return;
-      // an answer that 3B put there (its note starts "Checked automatically/in the browser by SPII 3B") is not a person's
-      if (/^Checked (automatically|in the browser) by SPII 3B\./.test(str(r.note))) return;
-      var x = at(id, r.title); x.answer = str(r.answer); x.color = r.color; x.note = str(r.note);
-    }); });
+  // the recommendations of the interoperability guidelines: 3B's automatic verdicts and a person's answers (3B), by recommendation id
+  function interopRows(i3, answers) {
+    var rows = {}, order = [];
+    var at = function (id, title) { if (!rows[id]) { rows[id] = { id: id, title: "" }; order.push(id); } if (!rows[id].title && title) rows[id].title = str(title).replace(/^[A-Z]+\d+(?:\.\d+)?:?\s*/, "").replace(/\s*\((critical|important|useful|no level)[^)]*\)\s*$/, ""); return rows[id]; };
     if (i3) Object.keys(i3.guidelinesResults).forEach(function (g) {
       var res = i3.guidelinesResults[g] || {}, x = at(g, res.title);
       x.auto = VERDICT[res.verdict] ? res.verdict : "not-found";
       x.observed = (res.checks || []).map(function (k) { return str(k.observed); }).filter(Boolean).join("; ").slice(0, 600);
+    });
+    Object.keys(answers || {}).forEach(function (g) {
+      var a = answers[g], x = at(g, a.title);
+      if (a.by !== "person" || !a.level) { if (a.by === "person" && a.note) x.note = a.note; return; } // 3B's own fill-in from its check is not a person's answer
+      x.answer = LEVEL3[a.level][0]; x.color = LEVEL3[a.level][1]; x.note = a.note;
     });
     return order.sort(function (a, z) { return a.localeCompare(z, "en", { numeric: true }); }).map(function (id) { return rows[id]; });
   }
@@ -389,7 +418,9 @@
           var sid = d.service.id, p = {};
           if (d.description && validBundle(d.description.bundle, sid)) p.description = { bundle: d.description.bundle, stages: Array.isArray(d.description.stages) ? d.description.stages : [], practices: Array.isArray(d.description.practices) ? d.description.practices : [] };
           if (d.principles && d.principles.report && typeof d.principles.report === "object") p.principles = { report: Object.assign({}, d.principles.report, { serviceId: sid }), frameworks: Array.isArray(d.principles.frameworks) ? d.principles.frameworks : [] };
-          if (d.interoperability && validReport3b(d.interoperability.report)) p.interoperability = { source: d.interoperability.source === "browser" ? "browser" : "weekly", report: d.interoperability.report };
+          var ans = cleanAnswers(d.interoperability && d.interoperability.answers);
+          if (d.interoperability && (validReport3b(d.interoperability.report) || Object.keys(ans).length)) p.interoperability = Object.assign(
+            validReport3b(d.interoperability.report) ? { source: d.interoperability.source === "browser" ? "browser" : "weekly", report: d.interoperability.report } : {}, { answers: ans });
           pend[sid] = Object.assign(pend[sid] || {}, p);
           if (window.SPIIJourney) window.SPIIJourney.start({ id: sid, name: str(d.service.name), description: str(b0(p).description), webpage: http(d.service.webpage), address: http(d.service.address), landscape: p.description ? (p.description.bundle.catalogue.landscape || []) : [] });
           done.push(str(d.service.name) || sid);
