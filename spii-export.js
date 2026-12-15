@@ -295,11 +295,17 @@
     doc.push({ title: d.service.name || "Infrastructure" });
     doc.push({ meta: "Joint summary of the SPII tools · " + str(d.exportedOn).slice(0, 10) + (d.service.webpage ? " · " + d.service.webpage : "") });
     var i3 = d.interoperability && d.interoperability.report, sc3 = (i3 && i3.score) || {};
+    // Interoperability is one part: the automatic check of 3B and what a person assessed of the same guidelines in 1B
+    // (its framework "spii-interop"), merged per recommendation; part 3 has the principle frameworks only.
+    var allFws = (d.principles && d.principles.frameworks) || [];
+    var isInterop = function (f) { return /^spii-interop/.test(str(f.id)); };
+    var fws = allFws.filter(function (f) { return !isInterop(f); }), interop = interopRows(i3, allFws.filter(isInterop)[0]);
+    var manual = interop.filter(function (r) { return !r.auto; }), manualDone = manual.filter(function (r) { return r.answer; }).length;
     doc.push({ table: { widths: [3000, 2000, 4600], head: ["Part", "Tool", "Result"], rows: [
       ["Description", "SPII 2B", b ? "Described" + (c.filledInOn ? " on " + c.filledInOn : "") : "Not described yet"],
       ["Place on the research landscape", "SPII 2B (2A taxonomy)", d.description && d.description.stages.length ? d.description.stages.map(function (x) { return x.label; }).join(", ") : "Not mapped yet"],
-      ["Principles", "SPII 1B", d.principles && d.principles.frameworks && d.principles.frameworks.length ? d.principles.frameworks.map(function (f) { return f.title + ": " + pct(f.score) + " (" + f.answered + "/" + f.total + ")"; }).join("; ") : "Not aligned yet"],
-      ["Interoperability", "SPII 3B", i3 ? Number(sc3.valid || 0) + " of " + Number(sc3.checked || 0) + " recommendations found and valid; critical " + Number(sc3.criticalValid || 0) + " of " + Number(sc3.critical || 0) + (d.interoperability.source === "browser" ? " (checked in the browser)" : " (weekly check)") : "Not checked yet"]
+      ["Principles", "SPII 1B", fws.length ? fws.map(function (f) { return f.title + ": " + pct(f.score) + " (" + f.answered + "/" + f.total + ")"; }).join("; ") : "Not aligned yet"],
+      ["Interoperability", "SPII 3B", i3 ? Number(sc3.valid || 0) + " of " + Number(sc3.checked || 0) + " recommendations found and valid; critical " + Number(sc3.criticalValid || 0) + " of " + Number(sc3.critical || 0) + (d.interoperability.source === "browser" ? " (checked in the browser)" : " (weekly check)") + (manual.length ? "; " + manualDone + " of " + manual.length + " assessed by a person (1B)" : "") : manual.length && manualDone ? manualDone + " of " + manual.length + " assessed by a person (1B); not checked automatically yet" : "Not checked yet"]
     ] } });
 
     doc.push({ h2: "1. Description" });
@@ -324,7 +330,6 @@
       if (d.description.practices.length) doc.push({ p: [{ text: "Open science practices: ", b: true }, d.description.practices.map(function (x) { return x.label; }).join("; ")] });
     }
     doc.push({ h2: "3. Principles" });
-    var fws = (d.principles && d.principles.frameworks) || [];
     if (!fws.length) doc.push({ note: "Not aligned yet. Align it with the principles in SPII 1B." });
     fws.forEach(function (f) {
       doc.push({ h3: f.title });
@@ -337,18 +342,35 @@
       });
     });
     doc.push({ h2: "4. Interoperability" });
-    if (!i3) doc.push({ note: "Not checked yet. Check it in SPII 3B." });
+    if (!i3 && !manualDone) doc.push({ note: "Not checked yet. Check it in SPII 3B." });
     else {
-      doc.push({ p: [{ text: Number(sc3.valid || 0) + " of " + Number(sc3.checked || 0) + " recommendations found and valid", b: true }, ", critical " + Number(sc3.criticalValid || 0) + " of " + Number(sc3.critical || 0) + ". Checked " + (d.interoperability.source === "browser" ? "in the browser" : "by the weekly check") + " on " + str(i3.checkedOn).slice(0, 10) + " at " + http(i3.address) + ", against the SPII Interoperability Guidelines" + (i3.guidelinesVersion ? " (" + i3.guidelinesVersion + ")" : "") + "."] });
-      var ids = Object.keys(i3.guidelinesResults).sort(function (a, z) { return a.localeCompare(z, "en", { numeric: true }); });
-      doc.push({ table: { widths: [3300, 1700, 4600], head: ["Recommendation", "Verdict", "Observed"], rows: ids.map(function (g) {
-        var x = i3.guidelinesResults[g] || {}, v = VERDICT[x.verdict] ? x.verdict : "not-found";
-        return [g + " " + str(x.title), [{ text: VERDICT[v], b: true, color: VCOLOR[v] }], (x.checks || []).map(function (k) { return str(k.observed); }).filter(Boolean).join("; ").slice(0, 600)];
+      if (i3) doc.push({ p: [{ text: Number(sc3.valid || 0) + " of " + Number(sc3.checked || 0) + " recommendations found and valid", b: true }, ", critical " + Number(sc3.criticalValid || 0) + " of " + Number(sc3.critical || 0) + ". Checked " + (d.interoperability.source === "browser" ? "in the browser" : "by the weekly check") + " on " + str(i3.checkedOn).slice(0, 10) + " at " + http(i3.address) + ", against the SPII Interoperability Guidelines" + (i3.guidelinesVersion ? " (" + i3.guidelinesVersion + ")" : "") + "."] });
+      if (manual.length) doc.push({ p: [{ text: manualDone + " of " + manual.length + " recommendations that cannot be seen from outside", b: true }, " are assessed by a person, in SPII 1B."] });
+      doc.push({ table: { widths: [3000, 1800, 1800, 3000], head: ["Recommendation", "Checked automatically (3B)", "Assessed by a person (1B)", "Observed, or notes"], rows: interop.map(function (r) {
+        return [r.id + " " + r.title, r.auto ? [{ text: VERDICT[r.auto], b: true, color: VCOLOR[r.auto] }] : [{ text: "for a person", color: "7B847C" }],
+          r.answer ? [{ text: r.answer, b: true, color: r.color }] : [{ text: r.auto ? "–" : "Not assessed yet", color: "7B847C" }], r.auto ? r.observed : r.note];
       }) } });
-      doc.push({ note: Number(sc3.manual || 0) + " recommendations cannot be seen from outside; assess them in SPII 1B." });
+      if (manual.length > manualDone) doc.push({ note: (manual.length - manualDone) + " recommendations are still to be assessed by a person: open the infrastructure in SPII 1B, framework SPII Interoperability." });
     }
     doc.push({ note: "Made with the SPII tools (2B, 1B, 3B) on " + today() + ". The interoperability check is automatic and can be wrong: treat it as the start of a conversation, not as a verdict." });
     return doc;
+  }
+  // the recommendations of the interoperability guidelines: 3B's automatic verdicts and 1B's answers, by recommendation id
+  function interopRows(i3, fw) {
+    var rows = {}, order = [], key = function (s) { var m = /^([A-Z]+\d+(?:\.\d+)?)\b/.exec(str(s).trim()); return m ? m[1] : ""; };
+    var at = function (id, title) { if (!rows[id]) { rows[id] = { id: id, title: str(title).replace(/^[A-Z]+\d+(?:\.\d+)?:?\s*/, "").replace(/\s*\((critical|important|useful|no level)[^)]*\)\s*$/, "") }; order.push(id); } return rows[id]; };
+    ((fw && fw.sections) || []).forEach(function (sec) { (sec.rows || []).forEach(function (r) {
+      var id = key(r.title); if (!id) return;
+      // an answer that 3B put there (its note starts "Checked automatically/in the browser by SPII 3B") is not a person's
+      if (/^Checked (automatically|in the browser) by SPII 3B\./.test(str(r.note))) return;
+      var x = at(id, r.title); x.answer = str(r.answer); x.color = r.color; x.note = str(r.note);
+    }); });
+    if (i3) Object.keys(i3.guidelinesResults).forEach(function (g) {
+      var res = i3.guidelinesResults[g] || {}, x = at(g, res.title);
+      x.auto = VERDICT[res.verdict] ? res.verdict : "not-found";
+      x.observed = (res.checks || []).map(function (k) { return str(k.observed); }).filter(Boolean).join("; ").slice(0, 600);
+    });
+    return order.sort(function (a, z) { return a.localeCompare(z, "en", { numeric: true }); }).map(function (id) { return rows[id]; });
   }
   function saveDossier(kind, d) {
     var name = today() + "-spii-summary-" + slugify(d.service.name);
