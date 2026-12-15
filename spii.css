@@ -169,6 +169,27 @@ a.button:where(.outline, .ghost) { color: var(--foreground); }
 }
 html[data-embed] .spii-topbar { display: none; }
 
+/* ---------- Journey bar (spii-journey.js): one infrastructure through 2B, 1B and 3B ---------- */
+.spii-journey { background: var(--card); border-bottom: 1px solid var(--border); font-size: .875rem; }
+.spii-journey__inner { max-width: var(--page-width); margin-inline: auto; padding: .4rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; }
+.spii-journey__who { margin: 0; max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spii-journey__who span { color: var(--muted-foreground); }
+.spii-journey__steps { display: flex; flex-wrap: wrap; gap: .2rem .35rem; list-style: none; margin: 0; padding: 0; }
+.spii-journey__steps a { display: inline-flex; align-items: center; gap: .35rem; padding: .15rem .6rem .15rem .2rem; border: 1px solid transparent; border-radius: 999px; color: var(--foreground); text-decoration: none; }
+.spii-journey__steps a:hover { border-color: var(--border); }
+.spii-journey__steps a:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.spii-journey__steps a[aria-current="step"] { border-color: var(--accent-solid); background: color-mix(in srgb, var(--accent-solid) 10%, transparent); font-weight: 600; }
+.spii-journey__n { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border: 1.5px solid var(--muted-foreground); border-radius: 50%; font-size: .75rem; font-weight: 700; }
+.spii-journey__steps .is-done .spii-journey__n { background: var(--success); border-color: var(--success); color: var(--card); }
+.spii-journey__tool { font-size: .7rem; color: var(--muted-foreground); }
+.spii-journey__actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.spii-journey__actions button { font: inherit; font-size: .8125rem; cursor: pointer; padding: .2rem .65rem; border: 1px solid var(--border); border-radius: var(--spii-radius, 6px); background: var(--card); color: var(--foreground); }
+.spii-journey__actions .spii-journey__primary { background: var(--accent-solid); border-color: transparent; color: var(--accent-on); font-weight: 600; }
+.spii-journey__actions .spii-journey__stop { border: 0; background: transparent; color: var(--muted-foreground); font-size: 1.15rem; line-height: 1; padding: .1rem .35rem; }
+@media (max-width: 640px) { .spii-journey__tool { display: none; } .spii-journey__actions { margin-left: 0; } }
+html[data-embed] .spii-journey { display: none; }
+@media print { .spii-journey { display: none; } }
+
 /* For oat's sidebar layout: subtract the bar from the app's height */
 body[data-sidebar-layout] #app-shell, .app-shell { height: calc(100dvh - var(--topbar-h)); }
 
