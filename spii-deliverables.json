@@ -19,14 +19,14 @@
       "pictogram": "balance",
       "gorc": {
         "primary": [
+          "governance",
+          "engagement",
+          "human-capacity",
           "rules",
-          "governance"
+          "sustainability"
         ],
-        "secondary": [
-          "sustainability",
-          "engagement"
-        ],
-        "note": "The shared values and principles are the rules of participation and access of the commons, with its governance; they also speak to sustainability and engagement."
+        "secondary": [],
+        "note": "The shared values and principles: how the infrastructure is governed, engages its researchers (researcher-centric), builds capacity, sets its rules of participation and access, and stays sustainable."
       }
     },
     {
@@ -42,13 +42,14 @@
       "pictogram": "gauge",
       "gorc": {
         "primary": [
+          "governance",
+          "engagement",
+          "human-capacity",
           "rules",
-          "governance"
-        ],
-        "secondary": [
           "sustainability"
         ],
-        "note": "The alignment tool assesses an infrastructure against those rules and principles (POSI: governance, sustainability, insurance)."
+        "secondary": [],
+        "note": "The alignment tool assesses an infrastructure against those principles (POSI+SPII): governance, engagement, capacity, rules of engagement and sustainability. Route 2 for providers: make it governed and sustainable."
       }
     },
     {
@@ -65,12 +66,11 @@
       "gorc": {
         "primary": [
           "services",
+          "ict",
           "research-objects"
         ],
-        "secondary": [
-          "ict"
-        ],
-        "note": "The landscape places services and tools on the stages of research, read for all research objects; enabling services rest on ICT."
+        "secondary": [],
+        "note": "The landscape places tools and services (researcher-facing), compute, storage and AAI (research-enabling ICT) and the research objects they work on, along the stages of research."
       }
     },
     {
@@ -86,13 +86,12 @@
       "pictogram": "map",
       "gorc": {
         "primary": [
-          "services"
+          "services",
+          "ict",
+          "research-objects"
         ],
-        "secondary": [
-          "research-objects",
-          "ict"
-        ],
-        "note": "The mapping places real infrastructures on that landscape."
+        "secondary": [],
+        "note": "The catalogue describes real infrastructures and places them on that landscape: tools and services, compute, storage and AAI, and research objects. Route 1 for providers: make it visible in EOSC."
       }
     },
     {
@@ -112,10 +111,11 @@
           "standards"
         ],
         "secondary": [
-          "ict",
-          "rules"
+          "research-objects",
+          "services",
+          "ict"
         ],
-        "note": "The guidelines are about interoperability and the standards for it; data contracts also carry access and licence terms, and AAI and PIDs are ICT."
+        "note": "The guidelines are about interoperability and standards: Part B for the research objects, Part C for the researcher-facing tools and services, with research-enabling compute, storage and AAI for access."
       }
     },
     {
@@ -135,9 +135,11 @@
           "standards"
         ],
         "secondary": [
+          "research-objects",
+          "services",
           "ict"
         ],
-        "note": "The assessment tool checks an infrastructure against the interoperability guidelines."
+        "note": "The assessment tool checks an infrastructure against the guidelines: its research objects (Part B) and the service itself (Part C). Route 3 for providers: make it frictionless."
       }
     }
   ],
