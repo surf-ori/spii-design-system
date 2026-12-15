@@ -14,7 +14,7 @@
      SPIIJourney.links(service)             -> { describe, map, align, check }: where each step is done for this service
      SPIIJourney.bar(el, { step, actions }) -> the journey bar in el (shown only while a journey runs); step is the
                                                current step (or a function that returns it), actions
-                                               [{ label, run, primary }] are the tool's own
+                                               [{ label, run(state, button), primary }] are the tool's own
                                                (e.g. 1B: Download the report (Word))
      SPIIJourney.onchange(fn)               -> fn() after every change, also from another tab
    Whatever comes from storage is shown as text, and links are built here, to http(s) addresses only. No dependencies. */
@@ -117,7 +117,7 @@
       (opt.actions || []).forEach(function (x) {
         var b = el("button", x.primary ? "spii-journey__primary" : "", x.label);
         b.type = "button";
-        b.addEventListener("click", function () { x.run(s); });
+        b.addEventListener("click", function () { x.run(s, b); });
         acts.appendChild(b);
       });
       var end = el("button", "spii-journey__stop", "×");
