@@ -188,6 +188,24 @@ html[data-embed] .spii-topbar { display: none; }
 .spii-journey__actions .spii-journey__stop { border: 0; background: transparent; color: var(--muted-foreground); font-size: 1.15rem; line-height: 1; padding: .1rem .35rem; }
 @media (max-width: 640px) { .spii-journey__tool { display: none; } .spii-journey__actions { margin-left: 0; } }
 html[data-embed] .spii-journey { display: none; }
+
+/* ---------- Export menu and import dialog (spii-export.js): the UX of SPII 1B, the same in every tool ---------- */
+.spii-menu { margin: 0; inset: auto; position: fixed; border: 1px solid var(--border); border-radius: .6rem; background: var(--card); color: var(--foreground); padding: .35rem; width: min(24rem, calc(100vw - 1rem)); box-shadow: 0 .75rem 2rem rgba(0, 0, 0, .18); font-family: var(--font-sans); }
+.spii-menu__scope { margin: .25rem .6rem .4rem; font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted-foreground); }
+.spii-menu button { display: flex; gap: .7rem; align-items: flex-start; justify-content: flex-start; width: 100%; margin: 0; min-height: 0; box-shadow: none; text-align: left; white-space: normal; height: auto; padding: .55rem .6rem; border: 0; border-radius: .45rem; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.spii-menu button:hover, .spii-menu button:focus-visible { background: color-mix(in srgb, var(--accent-solid) 12%, transparent); outline: none; }
+.spii-menu button svg { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; margin-top: .15rem; color: var(--accent-solid); }
+.spii-menu button span { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.spii-menu b { font-size: .9rem; } .spii-menu small { color: var(--muted-foreground); font-size: .78rem; }
+.spii-import { width: min(32rem, calc(100vw - 2rem)); border: 1px solid var(--border); border-radius: .75rem; background: var(--card); color: var(--foreground); padding: 1rem 1.25rem 1.25rem; font-family: var(--font-sans); }
+.spii-import::backdrop { background: rgba(0, 0, 0, .35); }
+.spii-import__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.spii-import__head h2 { margin: 0; font-size: 1.15rem; }
+.spii-import__close { border: 0; background: transparent; color: var(--muted-foreground); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.spii-import__intro { color: var(--muted-foreground); font-size: .9rem; }
+.spii-import__drop { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: 2rem 1rem; border: 2px dashed var(--input); border-radius: .75rem; cursor: pointer; text-align: center; color: var(--muted-foreground); }
+.spii-import__drop b { color: var(--foreground); }
+.spii-import__drop.is-over { border-color: var(--accent-solid); background: color-mix(in srgb, var(--accent-solid) 8%, transparent); }
 @media print { .spii-journey { display: none; } }
 
 /* For oat's sidebar layout: subtract the bar from the app's height */

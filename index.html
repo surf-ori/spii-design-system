@@ -11,6 +11,7 @@
   <script src="spii-nav.js"></script>
   <script src="spii-wheel.js"></script>
   <script src="spii-journey.js"></script>
+  <script src="spii-export.js"></script>
   <script src="lib/oat.min.js" defer></script>
   <style>
     .doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
@@ -119,6 +120,18 @@ SPIIJourney.bar(document.getElementById("journey"), {
   actions: [{ label: "Download the report (Word)", primary: true, run: function (state) { … } }]
 });
 SPIIJourney.mark("align");                                 // when the step is done</code></pre>
+
+      <h2>Export and import</h2>
+      <p>One export menu and one import dialog for every tool, after those of 1B: Word, Print / save as PDF, JSON and Markdown, made from one document (a list of blocks). The joint summary of an infrastructure (description and landscape from 2B, principles from 1B, interoperability from 3B) uses it in the journey bar, as Export and Import, and in each tool's detail of a service. <button type="button" class="btn" id="export-demo">Open the menu with an example</button></p>
+<pre><code>&lt;script src="https://surf-ori.github.io/spii-design-system/spii-export.js"&gt;&lt;/script&gt;
+var doc = [{ title: "Report" }, { meta: "2026-12-15" }, { h2: "Part" }, { p: [{ text: "Bold ", b: true }, "and plain"] },
+           { table: { widths: [4800, 4800], head: ["Name", "Value"], rows: [["a", "b"]] } }];
+SPIIExport.menu(button, { scope: "This report", pick: function (kind) {
+  if (kind === "word") SPIIExport.download("report.docx", new Blob([SPIIExport.docx(doc)]));
+  if (kind === "print") SPIIExport.print(doc, "Report");
+  if (kind === "markdown") SPIIExport.download("report.md", SPIIExport.markdown(doc), "text/markdown");
+  if (kind === "json") SPIIExport.download("report.json", doc);
+} });</code></pre>
 
       <h2>Logo and favicon</h2>
       <p><code>assets/spii-logo.svg</code> is the diagram of the overview page (it follows the system's light or dark mode); <code>assets/spii-logo-pictograms.svg</code> is the large version with the six pictograms; <code>assets/favicon.svg</code> is a square crop for browser tabs.</p>
@@ -243,6 +256,17 @@ SPIIJourney.mark("align");                                 // when the step is d
     // the journey bar, with an example state (nothing is stored)
   SPIIJourney.bar(document.getElementById("journey-demo"), { step: "align", demo: { service: { id: "surf-node:servicebundle:research-drive", name: "Research Drive" }, done: { describe: true, map: true } },
     actions: [{ label: "Download the report (Word)", primary: true, run: function () {} }] });
+  // the export menu, with an example document
+  document.getElementById("export-demo").addEventListener("click", function () {
+    var doc = [{ title: "Example report" }, { meta: "SPII design system · export example" }, { h2: "A part" }, { p: [{ text: "Bold ", b: true }, "and plain text."] },
+      { table: { widths: [4800, 4800], head: ["Name", "Value"], rows: [["Colour", [{ text: "green", b: true, color: "1F7A4D" }]], ["Note", "A table cell"]] } }];
+    SPIIExport.menu(this, { scope: "Example report", pick: function (kind) {
+      if (kind === "word") SPIIExport.download("example.docx", new Blob([SPIIExport.docx(doc)]));
+      else if (kind === "print") SPIIExport.print(doc, "Example report");
+      else if (kind === "markdown") SPIIExport.download("example.md", SPIIExport.markdown(doc), "text/markdown");
+      else SPIIExport.download("example.json", doc);
+    } });
+  });
 </script>
 </body>
 </html>
