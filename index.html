@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="spii.css">
   <script src="spii-nav.js"></script>
   <script src="spii-wheel.js"></script>
+  <script src="spii-journey.js"></script>
   <script src="lib/oat.min.js" defer></script>
   <style>
     .doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
@@ -106,6 +107,18 @@ SPIIWheel.load().then(function (model) {
     scale: SPIIWheel.SCALE   // or your own levels, worst to best: [{ id, label, colour }]
   });
 });</code></pre>
+
+      <h2>Journey bar</h2>
+      <p>One infrastructure (as a service) through the tools: <b>Describe</b> and <b>Map</b> in 2B, <b>Principles</b> in 1B, <b>Interoperability</b> in 3B. The bar shows while a journey runs, in this browser only; each step opens in its tool with the same service, in any order, and each tool keeps its own saving and its own overview. A tool adds its own actions, such as 1B's Word report. Below an example (not stored).</p>
+      <div id="journey-demo" style="border:1px solid var(--border);border-radius:var(--spii-radius)"></div>
+<pre><code>&lt;script src="https://surf-ori.github.io/spii-design-system/spii-journey.js"&gt;&lt;/script&gt;
+&lt;div id="journey" hidden&gt;&lt;/div&gt;   &lt;!-- under the top bar --&gt;
+SPIIJourney.start({ id: "surf-node:servicebundle:research-drive", name, description, webpage, address, landscape });
+SPIIJourney.bar(document.getElementById("journey"), {
+  step: "align",                                           // describe, map, align or check
+  actions: [{ label: "Download the report (Word)", primary: true, run: function (state) { … } }]
+});
+SPIIJourney.mark("align");                                 // when the step is done</code></pre>
 
       <h2>Logo and favicon</h2>
       <p><code>assets/spii-logo.svg</code> is the diagram of the overview page (it follows the system's light or dark mode); <code>assets/spii-logo-pictograms.svg</code> is the large version with the six pictograms; <code>assets/favicon.svg</code> is a square crop for browser tabs.</p>
@@ -227,6 +240,9 @@ SPIIWheel.load().then(function (model) {
         cards.insertAdjacentHTML("beforeend", '<a class="spii-card" data-deliverable="' + d.id + '" href="' + d.url + '" style="display:flex;gap:1rem;align-items:center"><span class="spii-hex"></span><span><span class="code">' + d.id.toUpperCase() + "</span> " + text(d.kind) + "<br><strong>" + text(d.title) + "</strong></span></a>");
       });
     })();
-  </script>
+    // the journey bar, with an example state (nothing is stored)
+  SPIIJourney.bar(document.getElementById("journey-demo"), { step: "align", demo: { service: { id: "surf-node:servicebundle:research-drive", name: "Research Drive" }, done: { describe: true, map: true } },
+    actions: [{ label: "Download the report (Word)", primary: true, run: function () {} }] });
+</script>
 </body>
 </html>
