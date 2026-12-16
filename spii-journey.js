@@ -1,21 +1,24 @@
-/* SPII assessment journey: one infrastructure (as a service) through four steps across the SPII tools (spii-journey.js).
-   1 Describe and 2 Map in SPII 2B (the service catalogue in its SPII jacket), 3 Align with the principles in 1B,
-   4 Check interoperability in 3B. The order is free: every step can be opened at any time, every tool keeps
+/* SPII assessment journey: one infrastructure (as a service) through three steps across the SPII tools (spii-journey.js),
+   the providers' route: 1 Describe it and place it on the research landscape in SPII 2B (the service catalogue in its
+   SPII jacket), 2 Align it with the principles in 1B, 3 Assess its interoperability in 3B. The order is free: every step can be opened at any time, every tool keeps
    saving its own work as before (1B its Word report), and every tool keeps its own overview of the other services.
 
    The state lives in this browser only (localStorage "spii-journey.v1", shared by the SPII pages on
-   surf-ori.github.io): { service: { id, name, description, webpage, address, landscape }, done: { describe, map,
-   align, check }, at }. The service id is the catalogue's (surf-node:servicebundle:<slug>); the tools use it to find
+   surf-ori.github.io): { service: { id, name, description, webpage, address, landscape }, done: { describe, align,
+   check }, at }. (Until December 2026 "map" was a step of its own; a saved journey with it done counts as described.) The service id is the catalogue's (surf-node:servicebundle:<slug>); the tools use it to find
    the same infrastructure again, so nothing is entered twice.
      SPIIJourney.get()                      -> the state, or null
      SPIIJourney.start(service)             -> begins with this service (or continues it: same id keeps what is done)
-     SPIIJourney.mark(step, done)           -> marks a step ("describe", "map", "align", "check") done, or not
+     SPIIJourney.mark(step, done)           -> marks a step ("describe", "align", "check") done, or not
      SPIIJourney.stop()                     -> ends the journey; nothing of the tools' own work is removed
      SPIIJourney.links(service)             -> { describe, map, align, check }: where each step is done for this service
+                                               (map: the landscape part of the description form)
      SPIIJourney.bar(el, { step, actions }) -> the journey bar in el (shown only while a journey runs); step is the
                                                current step (or a function that returns it), actions
                                                [{ label, run(state, button), primary }] are the tool's own
-                                               (e.g. 1B: Download the report (Word))
+                                               (e.g. 1B: Download the report (Word)). The bar stays in view under the top bar
+                                               and offers the next step; its height is in the CSS variable --spii-journey-h,
+                                               for a tool's own sticky bar below it.
      SPIIJourney.onchange(fn)               -> fn() after every change, also from another tab
    Whatever comes from storage is shown as text, and links are built here, to http(s) addresses only. No dependencies. */
 (function () {
@@ -23,10 +26,9 @@
   var KEY = "spii-journey.v1", SITE = "https://surf-ori.github.io/";
   var TOOL = { "2b": SITE + "spii-2b-infrastructure-mapping/", "1b": SITE + "spii-1b-principles-alignment-tool/", "3b": SITE + "spii-3b-toolbox-shared-tools/" };
   var STEPS = [
-    { id: "describe", label: "Describe", tool: "2B", title: "Describe the infrastructure (SPII 2B)" },
-    { id: "map", label: "Map", tool: "2B", title: "Place it on the research landscape (SPII 2B, with the 2A taxonomy)" },
-    { id: "align", label: "Principles", tool: "1B", title: "Align it with the principles (SPII 1B)" },
-    { id: "check", label: "Interoperability", tool: "3B", title: "Check its interoperability (SPII 3B)" }
+    { id: "describe", label: "Describe", tool: "2B", title: "1. Describe your infrastructure and place it on the research landscape (SPII 2B): make it visible in EOSC" },
+    { id: "align", label: "Principles", tool: "1B", title: "2. Align your infrastructure to POSI (SPII 1B): make it governed and sustainable" },
+    { id: "check", label: "Interoperability", tool: "3B", title: "3. Assess your infrastructure to the interoperability guidelines (SPII 3B): make it frictionless" }
   ];
   var SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9:._-]{0,120}$/;
   var http = function (u) { return /^https?:\/\/[^\s"'<>]+$/i.test(String(u || "")) ? String(u) : ""; };
@@ -44,6 +46,7 @@
       if (!s || !s.service || !SAFE_ID.test(s.service.id || "")) return null;
       var done = {};
       STEPS.forEach(function (st) { done[st.id] = !!(s.done && s.done[st.id] === true); });
+      if (s.done && s.done.map === true) done.describe = true; // the former step "map" is part of describing
       return { service: clean(s.service), done: done, at: str(s.at, 40) };
     } catch (e) { return null; }
   }
@@ -64,6 +67,7 @@
   }
   function mark(step, on) {
     var s = read();
+    if (step === "map") return; // part of "describe" since December 2026
     if (!s || !STEPS.some(function (st) { return st.id === step; })) return;
     if (s.done[step] === (on !== false)) return;
     s.done[step] = on !== false; s.at = new Date().toISOString();
@@ -113,6 +117,14 @@
         li.appendChild(a); ol.appendChild(li);
       });
       inner.appendChild(ol);
+      // the next step: the first one not done after the current one (round), so the way on is always in view
+      var cur = typeof opt.step === "function" ? opt.step() : opt.step, at = Math.max(0, STEPS.map(function (x) { return x.id; }).indexOf(cur));
+      var next = STEPS.slice(at + 1).concat(STEPS.slice(0, at + 1)).filter(function (x) { return !s.done[x.id] && x.id !== cur; })[0];
+      if (next && to[next.id]) {
+        var go = el("a", "spii-journey__next"); go.href = to[next.id]; go.title = next.title;
+        go.appendChild(el("span", null, "Next: " + next.label + " (" + next.tool + ")")); go.appendChild(el("span", null, " →"));
+        inner.appendChild(go);
+      } else if (STEPS.every(function (x) { return s.done[x.id]; })) inner.appendChild(el("span", "spii-journey__all", "All three steps done"));
       var acts = el("div", "spii-journey__actions");
       (opt.actions || []).forEach(function (x) {
         var b = el("button", x.primary ? "spii-journey__primary" : "", x.label);
@@ -128,7 +140,15 @@
       acts.appendChild(end);
       inner.appendChild(acts);
       box.appendChild(inner);
+      place();
     }
+    // in view while scrolling: sticky under the SPII top bar; its height for a tool's own sticky bar below it
+    function place() {
+      var tb = document.querySelector(".spii-topbar"), root = document.documentElement.style;
+      root.setProperty("--spii-topbar-h", (tb ? tb.offsetHeight : 0) + "px");
+      root.setProperty("--spii-journey-h", (box.hidden ? 0 : box.offsetHeight) + "px");
+    }
+    if (window.ResizeObserver && !opt.demo) new ResizeObserver(place).observe(box);
     render();
     if (!opt.demo) listeners.push(render);
     return { render: render };

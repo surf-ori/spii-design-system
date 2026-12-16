@@ -170,7 +170,7 @@ a.button:where(.outline, .ghost) { color: var(--foreground); }
 html[data-embed] .spii-topbar { display: none; }
 
 /* ---------- Journey bar (spii-journey.js): one infrastructure through 2B, 1B and 3B ---------- */
-.spii-journey { background: var(--card); border-bottom: 1px solid var(--border); font-size: .875rem; }
+.spii-journey { background: var(--card); border-bottom: 1px solid var(--border); font-size: .875rem; position: sticky; top: var(--spii-topbar-h, 0px); z-index: 95; }
 .spii-journey__inner { max-width: var(--page-width); margin-inline: auto; padding: .4rem 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; }
 .spii-journey__who { margin: 0; max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .spii-journey__who span { color: var(--muted-foreground); }
@@ -186,6 +186,9 @@ html[data-embed] .spii-topbar { display: none; }
 .spii-journey__actions button { font: inherit; font-size: .8125rem; cursor: pointer; padding: .2rem .65rem; border: 1px solid var(--border); border-radius: var(--spii-radius, 6px); background: var(--card); color: var(--foreground); }
 .spii-journey__actions .spii-journey__primary { background: var(--accent-solid); border-color: transparent; color: var(--accent-on); font-weight: 600; }
 .spii-journey__actions .spii-journey__stop { border: 0; background: transparent; color: var(--muted-foreground); font-size: 1.15rem; line-height: 1; padding: .1rem .35rem; }
+.spii-journey__next { display: inline-flex; align-items: center; gap: .2rem; padding: .2rem .7rem; border-radius: 999px; background: var(--accent-solid); color: var(--accent-on); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.spii-journey__next:hover { filter: brightness(1.08); } .spii-journey__next:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.spii-journey__all { color: var(--success); font-weight: 600; }
 @media (max-width: 640px) { .spii-journey__tool { display: none; } .spii-journey__actions { margin-left: 0; } }
 html[data-embed] .spii-journey { display: none; }
 
