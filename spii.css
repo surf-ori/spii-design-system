@@ -378,6 +378,8 @@ a.spii-card:hover { box-shadow: var(--spii-shadow); transform: translateY(-2px);
 .spii-prose code { font-size: .9em; padding: .1em .35em; border-radius: .25rem; background: var(--muted); }
 
 .spii-footer { margin-top: 3rem; padding-block: 1.5rem 2.5rem; border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: .875rem; }
+.spii-footer p { margin: 0 0 .5rem; max-width: 80ch; }
+.spii-footer a { color: inherit; text-decoration: underline; }
 html[data-embed] .spii-footer, html[data-embed] .spii-page-head { display: none; }
 
 /* Dialogs scroll in one place only (as in DURF). */

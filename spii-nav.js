@@ -274,6 +274,22 @@
     document.body.appendChild(host);
   }
 
+  /* The same footer on every page of a deliverable: <footer class="spii-footer" data-spii-footer></footer>.
+     The deliverable comes from data-accent on <html> (1a … 3b); the text is the same everywhere, with that
+     deliverable's name and tracker. What the element holds is kept as a fallback without this script. */
+  API.footerHtml = function (id) {
+    var d = API.deliverable(id || root.getAttribute('data-accent') || '');
+    var tracker = ORG + (d ? d.repo : 'spii-overview') + '/issues';
+    return '<p>' + (d ? 'This page belongs to SPII deliverable ' + esc(d.id.toUpperCase()) + ', ' + esc(d.title) + '. ' : 'This page belongs to SPII. ') +
+      'Anyone can give feedback: propose a correction, flag a gap or suggest an addition, with the Feedback button or in <a href="' + tracker + '">its issue tracker</a>. ' +
+      'A curator reviews every issue and records the outcome, as described in the <a href="https://surf-ori.github.io/spii-overview/#way-of-working">way of working</a>.</p>' +
+      '<p>Part of the <a href="https://surf-ori.github.io/spii-overview/">SPII overview</a>. AI-assisted: parts of the SPII sites were drafted with AI (Claude).</p>';
+  };
+  function buildFooters() {
+    var els = document.querySelectorAll('[data-spii-footer]');
+    for (var i = 0; i < els.length; i++) els[i].innerHTML = API.footerHtml(els[i].getAttribute('data-spii-footer'));
+  }
+
   function favicon() {
     if (document.querySelector('link[rel~="icon"]')) return;
     var l = document.createElement('link');
@@ -285,6 +301,7 @@
     favicon();
     if (OPT.topbar !== 'off') build();
     if (!root.hasAttribute('data-embed') && OPT.feedback !== 'off') buildFeedback();
+    buildFooters();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
