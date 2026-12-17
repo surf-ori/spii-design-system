@@ -37,7 +37,7 @@ PICTOGRAMS = {
     # 1a Values and Principles: a balance
     "balance": '<path d="M0 -18V16M-10 16H10M-17 -11H17M-17 -11L-22 3M-17 -11L-12 3M17 -11L12 3M17 -11L22 3"/>'
                '<path d="M-22 3H-12A5 4 0 0 1 -22 3ZM12 3H22A5 4 0 0 1 12 3Z"/><circle cx="0" cy="-18" r="2.2"/>',
-    # 1b Principles Alignment Assessment Tool: a gauge
+    # 1b Principles Alignment Self-Assessment Tool: a gauge
     "gauge": '<path d="M-18 8A18 18 0 0 1 18 8"/><path d="M-12.7 -4.7L-10 -2.6M0 -10V-6.5M12.7 -4.7L10 -2.6"/>'
              '<path d="M0 8L9 -4"/><circle cx="0" cy="8" r="2.6"/>',
     # 2a Landscape of Open Science infrastructures: a route with a destination pin

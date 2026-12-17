@@ -33,7 +33,7 @@
       "id": "1b",
       "pair": 1,
       "kind": "Tool",
-      "title": "Principles Alignment Assessment Tool",
+      "title": "Principles Alignment Self-Assessment Tool",
       "short": "Alignment",
       "summary": "Check how far an infrastructure component follows the shared principles.",
       "url": "https://surf-ori.github.io/spii-1b-principles-alignment-tool/",
