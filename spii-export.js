@@ -261,8 +261,12 @@
     var out = {}; if (!a || typeof a !== "object" || Array.isArray(a)) return out;
     Object.keys(a).forEach(function (g) {
       var x = a[g]; if (!/^[A-Z]{1,3}\d+(\.\d+)?$/.test(g) || !x || typeof x !== "object") return;
-      var lv = LEVEL3[x.level] ? x.level : "", note = str(x.note).slice(0, 2000); if (!lv && !note) return;
+      var lv = LEVEL3[x.level] ? x.level : "", note = str(x.note).slice(0, 2000);
+      // what a person ticked for a question with choices (Part B), as the framework's choice ids
+      var ch = Array.isArray(x.choices) ? x.choices.filter(function (c) { return typeof c === "string" && /^[a-z0-9-]{1,40}$/.test(c); }).slice(0, 30) : [];
+      if (!lv && !note && !ch.length) return;
       out[g] = { level: lv, note: note, by: x.by === "check" ? "check" : "person", title: str(x.title).slice(0, 200) };
+      if (ch.length) out[g].choices = ch;
     });
     return out;
   }
@@ -273,7 +277,7 @@
       Object.keys(f[k] || {}).forEach(function (pid) {
         var m = /^spii-([a-z]+)(\d+)(?:-(\d+))?$/.exec(pid), x = f[k][pid] || {}; if (!m) return;
         if (/^Checked (automatically|in the browser) by SPII 3B\./.test(str(x.notes))) return; // 3B's own copy, not a person's
-        out[m[1].toUpperCase() + m[2] + (m[3] ? "." + m[3] : "")] = { level: x.status, note: x.notes, by: "person" };
+        out[m[1].toUpperCase() + m[2] + (m[3] ? "." + m[3] : "")] = { level: x.status, note: x.notes, by: "person", choices: x.choices };
       });
     });
     return cleanAnswers(out);
