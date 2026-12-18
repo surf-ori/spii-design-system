@@ -290,6 +290,62 @@
     for (var i = 0; i < els.length; i++) els[i].innerHTML = API.footerHtml(els[i].getAttribute('data-spii-footer'));
   }
 
+  /* Contents: a floating button (bottom left, as in the Principles Alignment Self-Assessment Tool) that opens a
+     drawer with the page's headings; the heading in view is marked. SPII.toc({ root, levels, filter }) builds or rebuilds
+     it (root: an element or selector, default <main>; levels: "h2,h3", a third level is indented further; filter(h): keep h?). A page whose content is static can put
+     data-spii-toc on its root instead (its value: the levels). Headings without an id get one. */
+  var tocState = null;
+  API.toc = function (opts) {
+    opts = opts || {};
+    var rootEl = typeof opts.root === 'string' ? document.querySelector(opts.root) : (opts.root || document.querySelector('main') || document.body);
+    if (!rootEl || root.hasAttribute('data-embed')) return null;
+    var levels = opts.levels || 'h2,h3', tags = levels.split(',').map(function (x) { return x.trim().toUpperCase(); }), top = tags[0];
+    var hs = Array.prototype.filter.call(rootEl.querySelectorAll(levels), function (h) { return h.textContent.trim() && !h.closest('[data-toc-skip]') && (!opts.filter || opts.filter(h)); });
+    if (hs.length < 2) return null;
+    var used = {};
+    hs.forEach(function (h) {
+      if (!h.id) { var b = h.textContent.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'section', id = b, n = 2; while (document.getElementById(id) || used[id]) id = b + '-' + n++; h.id = id; }
+      used[h.id] = 1;
+    });
+    if (!tocState) {
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'spii-toc-btn'; btn.setAttribute('aria-controls', 'spii-toc'); btn.setAttribute('aria-expanded', 'false');
+      btn.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h10M3 15h12"/></svg><span>Contents</span>';
+      var aside = document.createElement('aside'); aside.className = 'spii-toc'; aside.id = 'spii-toc'; aside.setAttribute('aria-label', 'Contents');
+      aside.innerHTML = '<header><h2>Contents</h2><button type="button" class="spii-toc-close" aria-label="Close contents"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></header><nav><ol class="spii-toc-list"></ol></nav>';
+      document.body.appendChild(btn); document.body.appendChild(aside);
+      var setOpen = function (on) { root.classList.toggle('spii-toc-open', on); btn.setAttribute('aria-expanded', String(on)); if (on) spy(); };
+      btn.addEventListener('click', function () { setOpen(!root.classList.contains('spii-toc-open')); });
+      aside.querySelector('.spii-toc-close').addEventListener('click', function () { setOpen(false); btn.focus(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && root.classList.contains('spii-toc-open')) setOpen(false); });
+      aside.addEventListener('click', function (e) {
+        var a = e.target.closest('a[href^="#"]'); if (!a) return;
+        var t = document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))); if (!t) return;
+        e.preventDefault(); var bar = document.querySelector('.spii-topbar'), off = (bar ? bar.getBoundingClientRect().bottom : 0) + 12; window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - off, behavior: 'smooth' }); history.replaceState(null, '', a.getAttribute('href'));
+        if (window.innerWidth < 1200) setOpen(false);
+      });
+      var ticking = false;
+      var spy = function () {
+        ticking = false; if (!tocState) return;
+        var cur = tocState.hs[0], line = (parseFloat(getComputedStyle(root).getPropertyValue('--topbar-h')) || 3.25) * 16 + 40;
+        tocState.hs.forEach(function (h) { if (h.getBoundingClientRect().top <= line) cur = h; });
+        aside.querySelectorAll('a').forEach(function (a) { a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + cur.id)); });
+      };
+      window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(spy); } }, { passive: true });
+      tocState = { btn: btn, aside: aside, spy: spy };
+    }
+    tocState.hs = hs;
+    var h = '', open = false;
+    hs.forEach(function (x) {
+      var link = '<a href="#' + esc(x.id) + '" class="d' + (tags.indexOf(x.tagName) + 1) + '">' + esc(x.textContent.replace(/\s+/g, ' ').trim()) + '</a>';
+      if (x.tagName === top) { h += (open ? '</ol></li>' : '') + '<li>' + link + '<ol>'; open = true; }
+      else h += open ? '<li>' + link + '</li>' : '<li>' + link + '<ol></ol></li>';
+    });
+    if (open) h += '</ol></li>';
+    tocState.aside.querySelector('.spii-toc-list').innerHTML = h;
+    tocState.btn.hidden = false; tocState.spy();
+    return tocState;
+  };
+
   function favicon() {
     if (document.querySelector('link[rel~="icon"]')) return;
     var l = document.createElement('link');
@@ -302,6 +358,8 @@
     if (OPT.topbar !== 'off') build();
     if (!root.hasAttribute('data-embed') && OPT.feedback !== 'off') buildFeedback();
     buildFooters();
+    var tocRoot = document.querySelector('[data-spii-toc]');
+    if (tocRoot) API.toc({ root: tocRoot, levels: tocRoot.getAttribute('data-spii-toc') || 'h2,h3' });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();

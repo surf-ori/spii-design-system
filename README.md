@@ -15,6 +15,8 @@ Put this in the head of every page, in this order. Load `spii-nav.js` without `d
 
 The top bar goes first in the body, or at `<div id="spii-topbar"></div>`. A floating **Feedback** button sits at the bottom right (as on the DURF sites): it opens a short dialog and then the issue form `.github/ISSUE_TEMPLATE/feedback.yml` of the repo the page lives in, with the text filled in. On `<html>`: `data-feedback-field` names the form field that gets the text (default `feedback`), `data-feedback-repo` overrides the repo, `data-feedback-email` also offers e-mail. `data-feedback="off"` on the script tag leaves the button out. `data-topbar="off"` on the script tag keeps only the theme and `window.SPII`. `?embed` in the URL hides the bar, page head and footer.
 
+**Contents:** `SPII.toc({ root, levels, filter })` adds a floating *Contents* button (bottom left, as in the Principles Alignment Self-Assessment Tool) with a drawer of the page's headings (`levels`, default `"h2,h3"`; a third level is indented further) and marks the one in view. Call it after the content is built; a static page can put `data-spii-toc="h2,h3"` on the element that holds its headings instead. Headings without an id get one.
+
 **The same footer everywhere:** `<footer class="spii-footer" data-spii-footer>…</footer>` gets the shared footer text: which deliverable the page belongs to (from `data-accent` on `<html>`, or the attribute's own value), how to give feedback with a link to its issue tracker, the way of working, the SPII overview, and the AI note. What the element holds stays as a fallback without the script. `SPII.footerHtml(id)` gives the same text for pages that build themselves later.
 
 Optionally give a site the colour of its deliverable: `<html data-accent="2a">` (`1a` … `3b`).
