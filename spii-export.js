@@ -72,6 +72,22 @@
     return '<w:tbl><w:tblPr><w:tblW w:w="9600" w:type="dxa"/><w:tblBorders>' + bd + "</w:tblBorders></w:tblPr><w:tblGrid>" + widths.map(function (w) { return '<w:gridCol w:w="' + w + '"/>'; }).join("") + "</w:tblGrid>" +
       rows.map(function (r, ri) { return "<w:tr>" + r.map(function (c, i) { return '<w:tc><w:tcPr><w:tcW w:w="' + widths[i] + '" w:type="dxa"/>' + (ri === 0 ? '<w:shd w:val="clear" w:color="auto" w:fill="EEEBDF"/>' : "") + "</w:tcPr>" + wP(c) + "</w:tc>"; }).join("") + "</w:tr>"; }).join("") + "</w:tbl>";
   }
+  // a bar: { parts: [{ n, color, label }], total }: a thin row of shaded cells, each as wide as its share
+  function wBar(bar) {
+    var parts = barParts(bar), W0 = 9600, tot = parts.reduce(function (a, x) { return a + x.n; }, 0) || 1, used = 0;
+    var cells = parts.map(function (x, i) { var w = i === parts.length - 1 ? W0 - used : Math.max(60, Math.round(W0 * x.n / tot)); used += w; return { w: w, color: x.color }; });
+    return '<w:tbl><w:tblPr><w:tblW w:w="' + W0 + '" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>' +
+      cells.map(function (c) { return '<w:gridCol w:w="' + c.w + '"/>'; }).join("") + '</w:tblGrid><w:tr><w:trPr><w:trHeight w:val="170" w:hRule="exact"/></w:trPr>' +
+      cells.map(function (c) { return '<w:tc><w:tcPr><w:tcW w:w="' + c.w + '" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="' + c.color + '"/></w:tcPr><w:p><w:pPr><w:spacing w:after="0"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr></w:p></w:tc>'; }).join("") +
+      '</w:tr></w:tbl><w:p><w:pPr><w:spacing w:after="60"/><w:rPr><w:sz w:val="8"/></w:rPr></w:pPr></w:p>';
+  }
+  // the parts with a count, the rest (not done, not answered) in light grey
+  function barParts(bar) {
+    var parts = (bar.parts || []).filter(function (x) { return x && Number(x.n) > 0; }).map(function (x) { return { n: Number(x.n), color: /^[0-9A-Fa-f]{6}$/.test(x.color || "") ? x.color : "7B847C", label: str(x.label) }; });
+    var rest = Math.max(0, Number(bar.total || 0) - parts.reduce(function (a, x) { return a + x.n; }, 0));
+    if (rest || !parts.length) parts.push({ n: rest || 1, color: "E4E0D2", label: str(bar.restLabel || "Not done") });
+    return parts;
+  }
   var wPageBreak = function () { return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'; };
   var heading = function (id, name, lvl, sz) { return '<w:style w:type="paragraph" w:styleId="' + id + '"><w:name w:val="' + name + '"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="60"/><w:outlineLvl w:val="' + lvl + '"/></w:pPr><w:rPr><w:b/><w:sz w:val="' + sz + '"/></w:rPr></w:style>'; };
   var STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ' + W + '><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="20"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:color w:val="1F5C43"/><w:sz w:val="40"/></w:rPr></w:style>' +
@@ -97,9 +113,11 @@
       else if (b.meta != null) body += wP(wRun(b.meta, { color: "4D5850", sz: 18 }));
       else if (b.h2 != null) body += wP(wRun(b.h2), "Heading1");
       else if (b.h3 != null) body += wP(wRun(b.h3), "Heading2");
+      else if (b.h4 != null) body += wP(runsOf(b.h4).map(function (x) { return wRun(x.text, x); }), "Heading3");
       else if (b.note != null) body += wP(wRun(b.note, { color: "7B847C", sz: 18 }));
       else if (b.p != null) body += wP(runsOf(b.p).map(function (x) { return wRun(x.text, x); }));
       else if (b.table) body += wTable([b.table.head.map(function (h) { return wRun(h, { b: true }); })].concat(b.table.rows.map(function (r) { return r.map(function (c) { return runsOf(c).map(function (x) { return wRun(x.text, x); }).join("") || wRun(""); }); })), b.table.widths);
+      else if (b.bar) body += wBar(b.bar);
       else if (b.pagebreak) body += wPageBreak();
     });
     return wBuild(body);
@@ -111,17 +129,21 @@
       if (b.meta != null) return '<p class="meta">' + esc(b.meta) + "</p>";
       if (b.h2 != null) return "<h2>" + esc(b.h2) + "</h2>";
       if (b.h3 != null) return "<h3>" + esc(b.h3) + "</h3>";
+      if (b.h4 != null) return "<h4>" + htmlRuns(b.h4) + "</h4>";
       if (b.note != null) return '<p class="note">' + esc(b.note) + "</p>";
       if (b.p != null) return "<p>" + htmlRuns(b.p) + "</p>";
       if (b.table) { var tot = b.table.widths.reduce(function (a, w) { return a + w; }, 0);
         return "<table><tr>" + b.table.head.map(function (h, i) { return '<th style="width:' + (100 * b.table.widths[i] / tot).toFixed(0) + '%">' + esc(h) + "</th>"; }).join("") + "</tr>" + b.table.rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + htmlRuns(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</table>"; }
+      if (b.bar) { var ps = barParts(b.bar), t = ps.reduce(function (a, x) { return a + x.n; }, 0) || 1;
+        return '<div class="bar" role="img" aria-label="' + esc(ps.map(function (x) { return x.n + " " + x.label; }).join(", ")) + '">' + ps.map(function (x) { return '<span style="width:' + (100 * x.n / t).toFixed(2) + "%;background:#" + x.color + '"></span>'; }).join("") + "</div>"; }
       if (b.pagebreak) return '<div class="pb"></div>';
       return "";
     }).join("\n");
     return '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>' + esc(title || "Report") + '</title><style>' +
       '@page{size:A4;margin:16mm}body{font:10pt/1.4 Calibri,"Segoe UI",system-ui,sans-serif;color:#161f18;margin:0}h1{font-size:20pt;color:#1f5c43;margin:0 0 4pt}' +
-      'h2{font-size:15pt;margin:16pt 0 4pt;break-after:avoid}h3{font-size:12pt;margin:12pt 0 4pt;break-after:avoid}p{margin:0 0 5pt}.meta{color:#4d5850;font-size:9pt}.note{color:#7b847c;font-size:9pt}' +
+      'h2{font-size:15pt;margin:16pt 0 4pt;break-after:avoid}h3{font-size:12pt;margin:12pt 0 4pt;break-after:avoid}h4{font-size:10.5pt;margin:10pt 0 3pt;break-after:avoid}p{margin:0 0 5pt}.meta{color:#4d5850;font-size:9pt}.note{color:#7b847c;font-size:9pt}' +
       'table{border-collapse:collapse;width:100%;margin:2pt 0 8pt;font-size:9pt}th,td{border:1px solid #d9d4c3;padding:3pt 5pt;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{background:#eeebdf}tr{break-inside:avoid}.pb{break-after:page}' +
+      '.bar{display:flex;height:7pt;margin:2pt 0 8pt;border-radius:2pt;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bar span{display:block;height:100%}' +
       "</style></head><body>" + body + "</body></html>";
   }
   function md(s) { return str(s).replace(/([\\`*_{}\[\]<>#|])/g, "\\$1").replace(/\r?\n/g, " "); }
@@ -132,9 +154,11 @@
       if (b.meta != null) return "_" + md(b.meta) + "_";
       if (b.h2 != null) return "## " + md(b.h2);
       if (b.h3 != null) return "### " + md(b.h3);
+      if (b.h4 != null) return "#### " + mdRuns(b.h4);
       if (b.note != null) return "> " + md(b.note);
       if (b.p != null) return mdRuns(b.p);
       if (b.table) return "| " + b.table.head.map(md).join(" | ") + " |\n|" + b.table.head.map(function () { return " --- |"; }).join("") + "\n" + b.table.rows.map(function (r) { return "| " + r.map(mdRuns).join(" | ") + " |"; }).join("\n");
+      if (b.bar) return "_" + barParts(b.bar).map(function (x) { return x.n + " " + md(x.label); }).join(" · ") + "_";
       if (b.pagebreak) return "---";
       return "";
     }).filter(Boolean).join("\n\n") + "\n";
@@ -326,7 +350,6 @@
   var VCOLOR = { "valid": "1F7A4D", "invalid": "9A6700", "not-found": "B3261E", "not-checked": "7B847C", "not-applicable": "7B847C" };
   function dossierDoc(d) {
     var doc = [], b = d.description && d.description.bundle, s = (b && b.service) || {}, c = (b && b.catalogue) || {};
-    var pct = function (v) { return v == null ? "–" : v + "%"; };
     doc.push({ title: d.service.name || "Infrastructure" });
     doc.push({ meta: "Joint summary of the SPII tools · " + str(d.exportedOn).slice(0, 10) + (d.service.webpage ? " · " + d.service.webpage : "") });
     var i3 = d.interoperability && d.interoperability.report, sc3 = (i3 && i3.score) || {};
@@ -340,7 +363,7 @@
     doc.push({ table: { widths: [3000, 2000, 4600], head: ["Part", "Tool", "Result"], rows: [
       ["Description", "SPII 2B", b ? "Described" + (c.filledInOn ? " on " + c.filledInOn : "") : "Not described yet"],
       ["Place on the research landscape", "SPII 2B (2A taxonomy)", d.description && d.description.stages.length ? d.description.stages.map(function (x) { return x.label; }).join(", ") : "Not mapped yet"],
-      ["Principles", "SPII 1B", fws.length ? fws.map(function (f) { return f.title + ": " + pct(f.score) + " (" + f.answered + "/" + f.total + ")"; }).join("; ") : "Not aligned yet"],
+      ["Principles", "SPII 1B", fws.length ? fws.map(function (f) { return f.title + ": " + f.answered + " of " + f.total + " done"; }).join("; ") : "Not aligned yet"],
       ["Interoperability", "SPII 3B", i3 ? Number(sc3.valid || 0) + " of " + Number(sc3.checked || 0) + " recommendations found and valid; critical " + Number(sc3.criticalValid || 0) + " of " + Number(sc3.critical || 0) + (d.interoperability.source === "browser" ? " (checked in the browser)" : " (weekly check)") + (manualAll ? "; " + manualDone + " of " + manualAll + " assessed by a person (1B)" : "") : manualAll && manualDone ? manualDone + " of " + manualAll + " assessed by a person (1B); not checked automatically yet" : "Not checked yet"]
     ] } });
 
@@ -369,13 +392,7 @@
     if (!fws.length) doc.push({ note: "Not aligned yet. Align it with the principles in SPII 1B." });
     fws.forEach(function (f) {
       doc.push({ h3: f.title });
-      doc.push({ p: [{ text: "Alignment: " + pct(f.score), b: true }, " (" + f.answered + "/" + f.total + " aligned)"] });
-      (f.sections || []).forEach(function (sec) {
-        doc.push({ p: [{ text: sec.section, b: true }, " · " + pct(sec.score)] });
-        doc.push({ table: { widths: [3500, 2300, 3800], head: ["Principle", "Answer", "Notes"], rows: (sec.rows || []).map(function (r) {
-          return [[r.star ? { text: "★ ", color: "B07D00" } : "", str(r.code) + " " + str(r.title)], r.answer ? [{ text: r.answer, b: true, color: r.color }] : [{ text: "Not answered", color: "7B847C" }], str(r.note)];
-        }) } });
-      });
+      principlesBlocks(f).forEach(function (b) { doc.push(b); });
     });
     doc.push({ h2: "4. Interoperability" });
     if (!i3 && !manualDone) doc.push({ note: "Not checked yet. Check it in SPII 3B." });
@@ -390,6 +407,33 @@
     }
     doc.push({ note: "Made with the SPII tools (2B, 1B, 3B) on " + today() + ". The interoperability check is automatic and can be wrong: treat it as the start of a conversation, not as a verdict." });
     return doc;
+  }
+  // One framework of a principles alignment, as in the tool: without a scale, the progress (a reflection each) and the
+  // reflections; with a scale, how many principles have which level (overall and per section), and the answers.
+  // No percentages (December 2026 feedback).
+  function levelBar(rows) {
+    var by = {}, order = [];
+    rows.forEach(function (r) { if (!r.answer) return; if (!by[r.answer]) { by[r.answer] = { n: 0, color: r.color, label: r.answer }; order.push(r.answer); } by[r.answer].n++; });
+    return { parts: order.map(function (k) { return by[k]; }), total: rows.length, restLabel: "Not answered" };
+  }
+  function barText(bar) { return barParts(bar).map(function (x) { return [{ text: "■ ", color: x.color }, x.n + " " + x.label]; }).reduce(function (a, x, i) { return a.concat(i ? ["   "] : [], x); }, []); }
+  function principlesBlocks(f) {
+    var out = [], secs = f.sections || [], all = [].concat.apply([], secs.map(function (x) { return x.rows || []; })), scale = typeof f.scale === "boolean" ? f.scale : f.score != null;
+    var done = function (rows) { return rows.filter(function (r) { return str(r.note).trim() && (!scale || r.answer); }).length; };
+    out.push({ p: [{ text: done(all) + " of " + all.length + " principles done", b: true }, scale ? " (a level and a reflection each)" : " (a reflection each)"] });
+    out.push({ bar: { parts: [{ n: done(all), color: "1F5C43", label: "Done" }], total: all.length } });
+    if (scale) { var lb = levelBar(all); out.push({ p: [{ text: "Levels: ", b: true }].concat(barText(lb)) }); out.push({ bar: lb }); }
+    secs.forEach(function (sec) {
+      var rows = sec.rows || [];
+      out.push({ h4: [sec.section, { text: " · " + done(rows) + " of " + rows.length + " done", color: "4D5850" }] });
+      if (scale) out.push({ bar: levelBar(rows) });
+      out.push(scale
+        ? { table: { widths: [3500, 2300, 3800], head: ["Principle", "Level", "Reflection"], rows: rows.map(function (r) {
+            return [[r.star ? { text: "★ ", color: "B07D00" } : "", str(r.code) + " " + str(r.title)], r.answer ? [{ text: r.answer, b: true, color: r.color }] : [{ text: "Not answered", color: "7B847C" }], str(r.note)]; }) } }
+        : { table: { widths: [3800, 5800], head: ["Principle", "Reflection"], rows: rows.map(function (r) {
+            return [[r.star ? { text: "★ ", color: "B07D00" } : "", str(r.code) + " " + str(r.title)], str(r.note).trim() ? str(r.note) : [{ text: "Not written yet", color: "7B847C" }]]; }) } });
+    });
+    return out;
   }
   // the recommendations of the interoperability guidelines: 3B's automatic verdicts and a person's answers (3B), by recommendation id
   function interopRows(i3, answers) {
@@ -459,6 +503,7 @@
 
   window.SPIIExport = {
     docx: docx, html: html, markdown: markdown, print: print, download: download, zip: zip,
+    principles: principlesBlocks, // the blocks of one framework of a principles alignment (progress, levels, tables), for any SPII tool's report
     word: { run: wRun, p: wP, table: wTable, pageBreak: wPageBreak, build: wBuild },
     menu: menu, importDialog: importDialog, readJsonFiles: readJsonFiles,
     dossier: { collect: collect, doc: dossierDoc, save: saveDossier, importFiles: importFiles, applier: applier, applyPending: applyPending, writePart: writePart, FORMAT: FORMAT },
